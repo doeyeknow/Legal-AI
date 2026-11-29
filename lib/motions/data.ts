@@ -20,6 +20,9 @@ import { PROTECTION_MOTIONS } from './data-protection';
 import { ADMIN_MOTIONS } from './data-admin';
 import { FORMS_MOTIONS } from './data-forms';
 import { FORMS2_MOTIONS } from './data-forms2';
+import { WILLS_MOTIONS } from './data-wills';
+import { DISABILITY_MOTIONS } from './data-disability';
+import { BUSINESS_MOTIONS } from './data-business';
 
 export const ALL_MOTIONS: MotionDef[] = [
   ...TOP_MOTIONS,
@@ -43,6 +46,9 @@ export const ALL_MOTIONS: MotionDef[] = [
   ...ADMIN_MOTIONS,
   ...FORMS_MOTIONS,
   ...FORMS2_MOTIONS,
+  ...WILLS_MOTIONS,
+  ...DISABILITY_MOTIONS,
+  ...BUSINESS_MOTIONS,
 ].sort((a, b) => a.num - b.num);
 
 export const CATEGORIES = [
@@ -59,4 +65,7 @@ export const CATEGORIES = [
   'Protection Orders',
   'Administrative Review',
   'Forms & Companions',
+  'Wills & Estate',
+  'Disability (SSA)',
+  'Business & Nonprofit',
 ] as const;

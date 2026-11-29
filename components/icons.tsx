@@ -393,4 +393,7 @@ export const CATEGORY_ICONS: Record<string, IconName> = {
   'Protection Orders': 'shieldCheck',
   'Administrative Review': 'flag',
   'Forms & Companions': 'files',
+  'Wills & Estate': 'scroll',
+  'Disability (SSA)': 'shieldCheck',
+  'Business & Nonprofit': 'folder',
 };

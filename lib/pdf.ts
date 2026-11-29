@@ -19,6 +19,7 @@ class Writer {
   bold!: PDFFont;
   italic!: PDFFont;
   filingSection = false;
+  filingBanner = 'FILING INSTRUCTIONS - KEEP THESE PAGES. DO NOT FILE THEM WITH THE COURT.';
 
   async init(doc: PDFDocument) {
     this.doc = doc;
@@ -39,7 +40,7 @@ class Writer {
       color: GRAY,
     });
     if (this.filingSection) {
-      this.page.drawText('FILING INSTRUCTIONS - KEEP THESE PAGES. DO NOT FILE THEM WITH THE COURT.', {
+      this.page.drawText(this.filingBanner, {
         x: MARGIN, y: this.y, size: 9, font: this.bold, color: GRAY,
       });
       this.y -= 20;
@@ -171,6 +172,219 @@ export interface PdfInput {
   includeFilingInstructions?: boolean;
 }
 
+async function drawSignature(w: Writer, doc: PDFDocument, input: PdfInput, a: Answers) {
+  if (input.signaturePngDataUrl) {
+    try {
+      const b64 = input.signaturePngDataUrl.split(',')[1];
+      const bytes = Uint8Array.from(Buffer.from(b64, 'base64'));
+      const img = await doc.embedPng(bytes);
+      const dims = img.scaleToFit(220, 55);
+      w.ensure(dims.height + 10);
+      w.page.drawImage(img, { x: MARGIN, y: w.y - dims.height, width: dims.width, height: dims.height });
+      w.y -= dims.height + 2;
+      return;
+    } catch {
+      // fall through to the blank line
+    }
+  }
+  w.para('___________________________________', { spaceAfter: 2 });
+}
+
+function signatureBlock(w: Writer, a: Answers, today: string) {
+  w.para(a.fullName || '', { spaceAfter: 0 });
+  w.para(a.address || '', { spaceAfter: 0 });
+  w.para(`${a.phone || ''}${a.email ? ' · ' + a.email : ''}`, { spaceAfter: 0 });
+  w.para(`Date signed: ${today}`, { spaceAfter: 10 });
+}
+
+function filingPages(w: Writer, input: PdfInput, a: Answers) {
+  if (!input.includeFilingInstructions) return;
+  const info = buildFilingInfo(a.zip || '', a.state || '', a.county || '', input.motion, a);
+  w.filingSection = true;
+  if (input.motion.docKind) {
+    w.filingBanner = 'INSTRUCTIONS - KEEP THESE PAGES. DO NOT SUBMIT THEM WITH YOUR DOCUMENT.';
+  }
+  w.newPage();
+  w.heading(info.heading);
+  if (info.approximate) w.para('The county was estimated from your ZIP code. Confirm it against your case paperwork before filing.');
+  for (const [index, step] of info.steps.entries()) {
+    w.para(`${index + 1}. ${step.text}`, { size: 11 });
+    for (const link of step.links || []) {
+      w.para(`${link.label}: ${link.url}`, { size: 9, indent: 10 });
+    }
+  }
+}
+
+/** Last will and testament: articles, testator signature, a
+ *  two-witness attestation, and a self-proving affidavit with a
+ *  notary block. No court caption and no certificate of service —
+ *  a will is signed, not filed. */
+async function generateWillPdf(input: PdfInput, a: Answers): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const w = new Writer();
+  await w.init(doc);
+  const today = new Date().toLocaleDateString('en-US', {
+    year: 'numeric', month: 'long', day: 'numeric',
+  });
+  const name = a.fullName || '__________';
+  const has = (v?: string) => Boolean(v && v.trim() && v.trim().toLowerCase() !== 'none');
+
+  w.para('LAST WILL AND TESTAMENT', { bold: true, align: 'center', size: 14, spaceAfter: 2 });
+  w.para(`of ${name}`, { align: 'center', size: 12, spaceAfter: 10 });
+  w.para(
+    `I, ${name}, a resident of the State of ${a.state || '__________'}, being of sound mind and memory, make this my Last Will and Testament. I revoke all wills and codicils I have made before this one.`
+  );
+
+  w.heading('Article I — Family');
+  const marital = (a.maritalStatus || '').trim();
+  if (marital.toLowerCase() === 'married' && has(a.spouseName)) {
+    w.para(`I am married to ${a.spouseName!.trim()}.`);
+  } else if (marital) {
+    w.para(`My marital status is: ${marital.toLowerCase()}.`);
+  }
+  const children = (a.childrenNames || '').split('\n').map((s) => s.trim()).filter(Boolean);
+  if (children.length) {
+    w.para(`My children are: ${children.join('; ')}. References in this will to "my children" include each of them and any child later born to or legally adopted by me.`);
+  } else {
+    w.para('I have no children at the time I sign this will. References in this will to "my children" include any child later born to or legally adopted by me.');
+  }
+
+  w.heading('Article II — Debts, Taxes, and Expenses');
+  w.para('I direct my executor to pay my legally enforceable debts, the expenses of my last illness and funeral, and the costs of administering my estate, without court order where the law allows, except that secured debts on property passing under this will shall be paid as my executor determines is in the best interest of my estate.');
+
+  w.heading('Article III — Specific Gifts');
+  if (has(a.specificBequests)) {
+    for (const line of a.specificBequests!.split('\n').map((s) => s.trim()).filter(Boolean)) {
+      w.para(line.endsWith('.') ? line : `${line}.`);
+    }
+    w.para('If a beneficiary named in this Article does not survive me, that gift lapses and becomes part of the residue of my estate, unless the gift itself states otherwise.');
+  } else {
+    w.para('I make no specific gifts of particular items. Everything I own passes under Article IV.');
+  }
+
+  w.heading('Article IV — Residue of My Estate');
+  w.para(`I give the residue of my estate — everything I own that is not disposed of above — as follows: ${has(a.residuaryBeneficiaries) ? a.residuaryBeneficiaries!.trim() : '__________'}`);
+  if (has(a.residuaryAlternate)) {
+    w.para(`If a residuary beneficiary does not survive me, that share passes as follows: ${a.residuaryAlternate!.trim()}`);
+  }
+  w.para('If a beneficiary is a minor or is incapacitated when a share becomes distributable, my executor may hold, manage, or distribute that share for the beneficiary\'s benefit as the law of my state allows.');
+
+  w.heading('Article V — Executor');
+  w.para(`I nominate ${has(a.executorName) ? a.executorName!.trim() : '__________'} as executor of this will.`);
+  if (has(a.alternateExecutor)) {
+    w.para(`If that executor cannot or does not serve, I nominate ${a.alternateExecutor!.trim()} as alternate executor.`);
+  }
+  w.para('My executor may sell, lease, or otherwise manage estate property, settle claims, and distribute the estate, with all powers allowed by the law of my state. I ask that bond be waived or set at the lowest amount the court allows, where my state permits a will to do so.');
+
+  if (children.length && has(a.guardianNomination)) {
+    w.heading('Article VI — Guardians for Minor Children');
+    w.para(`If at my death I have minor children and no surviving parent is able to care for them, I nominate ${a.guardianNomination!.trim()} as guardian of the person and estate of my minor children.`);
+  }
+
+  if (has(a.funeralWishes)) {
+    w.heading('Funeral and Burial Wishes');
+    w.para(a.funeralWishes!.trim());
+  }
+
+  w.heading('General Provisions');
+  w.para('If any provision of this will is held invalid, the remaining provisions continue in full effect. Headings are for convenience only. This will is governed by the law of my state of residence at my death.');
+
+  w.gap(6);
+  w.para(`Signed on ${today}.`, { spaceAfter: 14 });
+  await drawSignature(w, doc, input, a);
+  w.para(`${name}, Testator`, { spaceAfter: 10 });
+
+  w.heading('Attestation of Witnesses');
+  w.para(
+    `Each undersigned witness states: ${name} signed this instrument as a last will and testament in our presence, declared it to be ${'his or her'} will, and asked us to act as witnesses. We were both present at the same time, and we now sign as witnesses in the presence of the testator and of each other.`
+  );
+  for (const n of [1, 2]) {
+    w.gap(10);
+    w.para('___________________________________', { spaceAfter: 2 });
+    w.para(`Witness ${n} signature`, { size: 11, spaceAfter: 0 });
+    w.para('Printed name: ________________________   Address: ________________________', { size: 11, spaceAfter: 0 });
+    w.para('Date: ________________________', { size: 11, spaceAfter: 6 });
+  }
+
+  w.heading('Self-Proving Affidavit');
+  w.para(
+    `State of ${a.state || '__________'}. Before me, the undersigned authority, on this day personally appeared ${name}, the testator, and the two witnesses whose names are signed above, all known to me or proved to me on the basis of satisfactory evidence. The testator declared that this instrument is the testator's last will and testament, that the testator signed it willingly and as a free and voluntary act, and that the testator is eighteen years of age or older, of sound mind, and under no constraint or undue influence. Each witness stated that the testator signed the will in the witness's presence, that the witness signed as witness at the testator's request and in the testator's presence, and that the witness is eighteen years of age or older and competent to testify.`
+  );
+  w.gap(10);
+  w.para('___________________________________', { spaceAfter: 2 });
+  w.para(`${name}, Testator`, { size: 11, spaceAfter: 8 });
+  for (const n of [1, 2]) {
+    w.para('___________________________________', { spaceAfter: 2 });
+    w.para(`Witness ${n}`, { size: 11, spaceAfter: 8 });
+  }
+  w.para('Sworn to and subscribed before me on ________________________, by the testator and witnesses named above.', { spaceAfter: 14 });
+  w.para('___________________________________', { spaceAfter: 2 });
+  w.para('Notary Public', { size: 11, spaceAfter: 0 });
+  w.para('[SEAL]', { size: 11, spaceAfter: 10 });
+
+  filingPages(w, input, a);
+  doc.setTitle(`Last Will and Testament — ${name}`);
+  doc.setAuthor('quikform.org (document preparation)');
+  return doc.save();
+}
+
+/** Non-court documents (SSA worksheets/letters, business
+ *  formation): title, declarative body from the document's
+ *  bodyTemplate or field statements, closing section, and a
+ *  plain signature block — no caption, no certificate of
+ *  service, no "appearing pro se". */
+async function generatePlainPdf(input: PdfInput, a: Answers): Promise<Uint8Array> {
+  const { motion } = input;
+  const facts = input.caseFacts || {};
+  const doc = await PDFDocument.create();
+  const w = new Writer();
+  await w.init(doc);
+  const today = new Date().toLocaleDateString('en-US', {
+    year: 'numeric', month: 'long', day: 'numeric',
+  });
+
+  if (motion.docKind === 'ssa' && motion.id !== 'ssa-application-worksheet') {
+    w.para(a.fullName || '', { spaceAfter: 0 });
+    w.para(a.address || '', { spaceAfter: 0 });
+    w.para(`${a.phone || ''}${a.email ? ' · ' + a.email : ''}`, { spaceAfter: 0 });
+    w.para(today, { spaceAfter: 10 });
+    w.para('Social Security Administration', { spaceAfter: 0 });
+    w.para('Office of Disability Adjudication and Review / Local Social Security Office', { spaceAfter: 10 });
+    w.para(`Re: ${motion.name} — ${a.fullName || ''}`, { bold: true, spaceAfter: 8 });
+  } else {
+    w.para(motion.name.toUpperCase(), { bold: true, align: 'center', size: 13, spaceAfter: 4 });
+    w.para(`Prepared for ${a.fullName || ''} · ${today}`, { align: 'center', size: 11, spaceAfter: 10 });
+  }
+
+  w.heading(motion.bodyHeading || 'Details');
+  if (motion.bodyTemplate && motion.bodyTemplate.length) {
+    for (const p of motion.bodyTemplate) w.para(fill(p, { ...facts, ...a }));
+  } else {
+    let n = 1;
+    for (const f of motion.fields) {
+      const v = a[f.key];
+      if (!v || !v.trim()) continue;
+      const text = f.statement
+        ? fill(f.statement, { ...facts, ...a, value: v.trim() })
+        : v.trim();
+      w.para(`${n}. ${text}`);
+      n++;
+    }
+  }
+
+  w.heading(motion.prayerHeading || 'Next Steps');
+  w.para(fill(motion.prayer, { ...facts, ...a }));
+
+  w.gap(6);
+  await drawSignature(w, doc, input, a);
+  signatureBlock(w, a, today);
+
+  filingPages(w, input, a);
+  doc.setTitle(`${motion.name} — ${a.fullName || ''}`);
+  doc.setAuthor('quikform.org (document preparation)');
+  return doc.save();
+}
+
 export async function generateMotionPdf(input: PdfInput): Promise<Uint8Array> {
   const { motion } = input;
   // Criminal matters: the other side is the State, derived from
@@ -183,6 +397,8 @@ export async function generateMotionPdf(input: PdfInput): Promise<Uint8Array> {
     isCriminalAdversarial(motion) && !(input.answers.opposingParty || '').trim() && input.answers.state
       ? { ...input.answers, opposingParty: statePartyName(input.answers.state) }
       : input.answers;
+  if (motion.docKind === 'will') return generateWillPdf(input, a);
+  if (motion.docKind) return generatePlainPdf(input, a);
   const facts = input.caseFacts || {};
   const doc = await PDFDocument.create();
   const w = new Writer();
@@ -348,19 +564,7 @@ export async function generateMotionPdf(input: PdfInput): Promise<Uint8Array> {
     w.para(`${a.fullName || ''}, appearing pro se`, { spaceAfter: 10 });
   }
 
-  if (input.includeFilingInstructions) {
-    const info = buildFilingInfo(a.zip || '', a.state || '', a.county || '', motion);
-    w.filingSection = true;
-    w.newPage();
-    w.heading(info.heading);
-    if (info.approximate) w.para('The county was estimated from your ZIP code. Confirm it against your case paperwork before filing.');
-    for (const [index, step] of info.steps.entries()) {
-      w.para(`${index + 1}. ${step.text}`, { size: 11 });
-      for (const link of step.links || []) {
-        w.para(`${link.label}: ${link.url}`, { size: 9, indent: 10 });
-      }
-    }
-  }
+  filingPages(w, input, a);
   doc.setTitle(`${motion.name} — ${a.fullName || 'pro se'}`);
   doc.setAuthor('quikform.org (document preparation)');
   return doc.save();

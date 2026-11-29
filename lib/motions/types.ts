@@ -15,7 +15,10 @@ export type MotionCategory =
   | 'Appeals'
   | 'Protection Orders'
   | 'Administrative Review'
-  | 'Forms & Companions';
+  | 'Forms & Companions'
+  | 'Wills & Estate'
+  | 'Disability (SSA)'
+  | 'Business & Nonprofit';
 
 export interface MotionField {
   key: string;
@@ -73,6 +76,15 @@ export interface MotionDef {
   /** Overrides the default "Prayer for Relief" closing heading for
    *  non-motion kinds (notices, commands, certifications, conclusions). */
   prayerHeading?: string;
+  /** Non-court document kinds. Absent = a court motion (caption,
+   *  certificate of service, court filing steps). 'will' renders a
+   *  last will and testament with witness attestation and a
+   *  self-proving affidavit; 'ssa' renders a Social Security
+   *  disability worksheet or appeal letter; 'business' renders an
+   *  LLC / nonprofit formation document. The interview skips the
+   *  court-caption shared fields for these kinds, and the closing
+   *  steps are signing/submission steps instead of court filing. */
+  docKind?: 'will' | 'ssa' | 'business';
 }
 
 /** Caption fields collected once for every motion (catalog Part 1A). */

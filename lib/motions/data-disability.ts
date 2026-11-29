@@ -1,0 +1,173 @@
+import type { MotionDef } from './types';
+
+// Disability (SSA) 313-316. Worksheets and appeal letters for
+// Social Security disability (SSDI/SSI). Not court filings: the
+// PDF renders as a worksheet or letter (lib/pdf.ts) and the
+// closing steps are SSA submission steps with 60-day appeal
+// deadlines computed from the denial date (lib/filing-steps.ts).
+export const DISABILITY_MOTIONS: MotionDef[] = [
+  {
+    id: 'ssa-application-worksheet',
+    num: 313,
+    name: 'Disability Application Worksheet & Checklist',
+    category: 'Disability (SSA)',
+    docKind: 'ssa',
+    bodyHeading: 'Application Worksheet',
+    prayerHeading: 'What Happens Next',
+    purpose: 'Organizes everything Social Security asks for in a disability application — conditions, work history, medical sources, medications, and daily limits — so the application can be completed accurately.',
+    situations: [
+      'I need to apply for disability and do not know what information Social Security wants.',
+      'My health keeps me from working and I want to get my disability application ready.',
+      'I am helping a family member apply for SSI or SSDI.',
+    ],
+    keywords: ['disability', 'ssdi', 'ssi', 'social security', 'apply disability', 'unable to work', 'benefits application'],
+    fields: [
+      { key: 'dateOfBirth', label: 'What is your date of birth?', type: 'date', required: true },
+      { key: 'conditions', label: 'List every medical condition that limits your ability to work, and when each one started or got worse.', type: 'textarea', required: true },
+      { key: 'onsetDate', label: 'When did your conditions first keep you from working (your alleged onset date)?', type: 'date', required: true },
+      { key: 'workHistory', label: 'List your jobs over the last 15 years: job title, employer, dates, and the physical demands of each job.', type: 'textarea', required: true },
+      { key: 'medicalSources', label: 'List every doctor, clinic, hospital, and therapist who has treated you: name, city, dates of treatment, and what they treated.', type: 'textarea', required: true },
+      { key: 'medications', label: 'List your current medications: name, dose, who prescribed it, and any side effects.', type: 'textarea' },
+      { key: 'dailyLimits', label: 'Describe how your conditions limit a normal day: sitting, standing, walking, lifting, concentrating, leaving home, and caring for yourself.', type: 'textarea', required: true },
+      { key: 'otherBenefits', label: 'Have you applied for or received workers\' compensation, VA benefits, unemployment, or state disability? Describe, or type "none".', type: 'textarea' },
+    ],
+    bodyTemplate: [
+      'Claimant: {fullName}, born {dateOfBirth}. Alleged onset date: {onsetDate}.',
+      'Medical conditions that limit the ability to work: {conditions}',
+      'Work history for the last 15 years: {workHistory}',
+      'Medical sources (doctors, clinics, hospitals, therapists): {medicalSources}',
+      'Current medications: {medications}',
+      'How the conditions limit daily activities: {dailyLimits}',
+      'Other benefits applied for or received: {otherBenefits}',
+    ],
+    prayer: 'This worksheet gathers the information Social Security requests. The application itself is filed with SSA online, by phone, or at a local Social Security office, following the steps included with this document.',
+    companions: ['Medical records or a list of treating sources with dates', 'Work history for the last 15 years', 'Medication list', 'Birth certificate and proof of citizenship or lawful status (SSA will tell you what originals it needs)'],
+    proSe: 'Most people apply without a lawyer. A disability attorney or advocate can help, and fees are regulated and usually paid only from back benefits if you win.',
+    gotchas: [
+      'Answer every question completely. Missing medical sources are the most common reason applications are denied for lack of evidence.',
+      'Keep treating your conditions and keep appointments — gaps in treatment are used as evidence that conditions are not severe.',
+      'If you are denied, you generally have 60 days from the denial notice to appeal. Do not miss that deadline.',
+    ],
+  },
+  {
+    id: 'ssa-reconsideration-letter',
+    num: 314,
+    name: 'Request for Reconsideration (Disability Appeal)',
+    category: 'Disability (SSA)',
+    docKind: 'ssa',
+    bodyHeading: 'Request for Reconsideration',
+    prayerHeading: 'Request',
+    purpose: 'Appeals an initial Social Security disability denial by asking SSA to reconsider, stating what was wrong or missing and what new evidence supports the claim.',
+    situations: [
+      'Social Security denied my disability application and I want to appeal.',
+      'My SSDI or SSI claim was denied and I have new medical evidence.',
+      'The denial letter says my condition is not severe enough and I disagree.',
+    ],
+    keywords: ['disability denied', 'appeal denial', 'reconsideration', 'ssdi appeal', 'ssi denied', 'denial letter'],
+    fields: [
+      { key: 'denialDate', label: 'What is the date on your denial notice?', type: 'date', required: true },
+      { key: 'conditions', label: 'List the conditions you claimed, and any condition the denial did not address.', type: 'textarea', required: true },
+      { key: 'denialDisagreement', label: 'What did the denial get wrong or leave out? For example: records SSA did not have, limits it understated, or a job it said you could do that you cannot.', type: 'textarea', required: true },
+      { key: 'newEvidence', label: 'What new evidence supports your claim (new treatment, tests, hospital visits, or statements)? Or type "none yet".', type: 'textarea' },
+      { key: 'treatingSources', label: 'List your current treating doctors and clinics, with the dates of your most recent visits.', type: 'textarea', required: true },
+    ],
+    bodyTemplate: [
+      'I am writing to request reconsideration of the denial of my disability claim dated {denialDate}. I disagree with the decision and ask Social Security to review my claim again.',
+      'The conditions that keep me from working are: {conditions}',
+      'The denial was wrong or incomplete in the following ways: {denialDisagreement}',
+      'New evidence supporting my claim: {newEvidence}',
+      'My current treating sources, whose records should be obtained and considered, are: {treatingSources}',
+      'Please reconsider my claim based on all of the evidence, including the new evidence described above. If any records are still missing, please tell me what is needed.',
+    ],
+    prayer: 'For these reasons, I ask Social Security to reverse the denial and find me disabled. Please send me a copy of the reconsideration decision when it is made.',
+    companions: ['SSA Form SSA-561 (Request for Reconsideration)', 'SSA-3441 Disability Report — Appeal', 'SSA-827 Authorization to Disclose Information', 'Copies of new medical evidence'],
+    proSe: 'Many people file reconsideration themselves. Most reconsiderations are denied again; the next step, a hearing before a judge, is where many claims are won.',
+    gotchas: [
+      'The deadline is generally 60 days after you receive the denial notice (SSA presumes you received it 5 days after the notice date). File on time even if you are still gathering evidence.',
+      'File the SSA forms with this letter — SSA-561, SSA-3441, and SSA-827 — or file the appeal online at ssa.gov.',
+      'Keep treating and send SSA new records as they are created.',
+    ],
+    warning: 'Appeal deadlines are strict. If your 60 days have passed, file immediately and explain in writing why the appeal is late; SSA can extend the deadline for good cause.',
+  },
+];
+
+DISABILITY_MOTIONS.push(
+  {
+    id: 'ssa-alj-hearing-letter',
+    num: 315,
+    name: 'Request for Hearing Before an Administrative Law Judge',
+    category: 'Disability (SSA)',
+    docKind: 'ssa',
+    bodyHeading: 'Request for Hearing',
+    prayerHeading: 'Request',
+    purpose: 'Appeals a reconsideration denial by requesting a hearing before an Administrative Law Judge, where you can testify and present evidence in person.',
+    situations: [
+      'My disability reconsideration was denied and I want a hearing before a judge.',
+      'Social Security denied me twice and I want to explain my case to a judge.',
+      'I received a reconsideration denial and need to request my hearing on time.',
+    ],
+    keywords: ['alj hearing', 'administrative law judge', 'disability hearing', 'reconsideration denied', 'hearing request'],
+    fields: [
+      { key: 'denialDate', label: 'What is the date on your reconsideration denial notice?', type: 'date', required: true },
+      { key: 'conditions', label: 'List the conditions that keep you from working, including any that have gotten worse since the last decision.', type: 'textarea', required: true },
+      { key: 'hearingType', label: 'How do you want your hearing held?', type: 'select', options: ['In person', 'By video', 'By phone'], required: true },
+      { key: 'newEvidence', label: 'What new evidence or treatment since the reconsideration decision supports your claim? Or type "none yet".', type: 'textarea' },
+      { key: 'representative', label: 'Do you have a lawyer or representative for the hearing? Give their name, or type "none".' },
+    ],
+    bodyTemplate: [
+      'I am writing to request a hearing before an Administrative Law Judge on my disability claim. My request for reconsideration was denied by notice dated {denialDate}, and I disagree with that decision.',
+      'The conditions that keep me from working are: {conditions}',
+      'Since the reconsideration decision, the following new evidence and treatment support my claim: {newEvidence}',
+      'I request that the hearing be held: {hearingType}.',
+      'My representative for this hearing is: {representative}.',
+      'Please schedule my hearing and send me notice of the date, time, and place. I will submit any additional evidence before the hearing as required.',
+    ],
+    prayer: 'For these reasons, I ask that my claim be scheduled for a hearing before an Administrative Law Judge and that the reconsideration denial be reversed.',
+    companions: ['SSA Form HA-501 (Request for Hearing by Administrative Law Judge)', 'SSA-3441 Disability Report — Appeal', 'SSA-827 Authorization to Disclose Information', 'Updated medical records'],
+    proSe: 'You may represent yourself, but a hearing is where a disability lawyer or advocate helps most; fees are regulated and usually paid only from back benefits if you win.',
+    gotchas: [
+      'The deadline is generally 60 days after you receive the reconsideration denial (SSA presumes receipt 5 days after the notice date).',
+      'Evidence generally must be submitted no later than 5 business days before the hearing — send records as you get them, not at the last minute.',
+      'Keep treating your conditions while you wait; judges look for consistent treatment records.',
+    ],
+    warning: 'Appeal deadlines are strict. If your 60 days have passed, file immediately and explain in writing why the appeal is late; SSA can extend the deadline for good cause.',
+  },
+  {
+    id: 'ssa-appeals-council-letter',
+    num: 316,
+    name: 'Request for Appeals Council Review',
+    category: 'Disability (SSA)',
+    docKind: 'ssa',
+    bodyHeading: 'Request for Review',
+    prayerHeading: 'Request',
+    purpose: 'Asks the Social Security Appeals Council to review an Administrative Law Judge\'s denial, identifying the errors in the judge\'s decision.',
+    situations: [
+      'The disability judge denied my claim and I want the Appeals Council to review it.',
+      'The ALJ decision ignored my medical evidence or my testimony.',
+      'I lost my disability hearing and need to take the next appeal step on time.',
+    ],
+    keywords: ['appeals council', 'alj denied', 'judge denied disability', 'request for review', 'ha-520'],
+    fields: [
+      { key: 'denialDate', label: 'What is the date on the Administrative Law Judge\'s decision?', type: 'date', required: true },
+      { key: 'errors', label: 'What errors did the judge make? For example: ignoring treating-doctor opinions, misstating your testimony, relying on jobs you cannot do, or deciding without important records.', type: 'textarea', required: true },
+      { key: 'newEvidence', label: 'Is there new evidence that relates to the period before the judge\'s decision? Describe it, or type "none".', type: 'textarea' },
+      { key: 'representative', label: 'Do you have a lawyer or representative? Give their name, or type "none".' },
+    ],
+    bodyTemplate: [
+      'I am writing to request review by the Appeals Council of the Administrative Law Judge\'s decision dated {denialDate}, which denied my disability claim. I disagree with the decision and ask the Appeals Council to review it.',
+      'The decision contains the following errors: {errors}',
+      'New evidence relating to the period at issue: {newEvidence}',
+      'My representative is: {representative}.',
+      'Please review the record, correct the errors described above, and grant my claim or send it back for a new hearing.',
+    ],
+    prayer: 'For these reasons, I ask the Appeals Council to review the Administrative Law Judge\'s decision, reverse the denial, or remand my claim for a new hearing.',
+    companions: ['SSA Form HA-520 (Request for Review of Hearing Decision)', 'Copy of the ALJ decision', 'Any new evidence relating to the period before the ALJ decision'],
+    proSe: 'Appeals Council review is usually handled with a representative, because the argument is about legal and factual errors in the judge\'s decision.',
+    gotchas: [
+      'The deadline is generally 60 days after you receive the ALJ decision (SSA presumes receipt 5 days after the decision date).',
+      'The Appeals Council reviews the record that was before the judge; new evidence counts only if it is new, material, and relates to the period on or before the ALJ decision.',
+      'If the Appeals Council denies review, the next step is federal court, generally within 60 days — that step usually requires a lawyer.',
+    ],
+    warning: 'Appeal deadlines are strict. If your 60 days have passed, file immediately and explain in writing why the appeal is late; SSA can extend the deadline for good cause.',
+  }
+);

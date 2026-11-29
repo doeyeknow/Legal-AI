@@ -70,7 +70,7 @@ const GROUPS: { kicker: string; title: string; features: Feature[] }[] = [
     kicker: 'Prepare',
     title: 'Get the right document, written well',
     features: [
-      { icon: 'book', title: `${ALL_MOTIONS.length} motion templates`, body: 'Continuances, extensions, custody and support changes, contempt, eviction stays, appeals, and more, sorted by category.', href: '/library' },
+      { icon: 'book', title: `${ALL_MOTIONS.length} document templates`, body: 'Court motions — continuances, custody and support changes, eviction stays, appeals — plus wills, disability applications and appeals, and LLC and nonprofit formation papers.', href: '/library' },
       { icon: 'chat', title: 'A plain-English interview', body: 'Describe your situation and get matched to the right motion. Then answer one question per page, by typing or by voice.' },
       { icon: 'sparkle', title: 'AI polish, your choice', body: 'Have your statements rewritten to sound professional. Compare each one with yours and keep what you like.' },
       { icon: 'wallet', title: 'Free fee waiver form', body: 'Can\u2019t afford court fees? The interview can add a fee waiver request to your filing at no charge.' },
@@ -107,11 +107,12 @@ export default function Home() {
     <div className="homepage">
       <JsonLd data={HOME_LD} />
       <section className="hero-card homehero">
-        <p className="eyebrow">Court document preparation</p>
+        <p className="eyebrow">Legal document preparation</p>
         <h1>Prepare your court motion. Download it for $5.</h1>
         <p className="lede">
-          Answer plain-English questions, one at a time, and get a filing-ready court document.
-          Filing instructions are included. Membership adds the case dashboard, all tools, and unlimited motion downloads.
+          Answer plain-English questions, one at a time, and get a filing-ready court document —
+          now also wills, disability applications and appeals, and LLC and nonprofit formation papers.
+          Filing instructions are included. Membership adds the case dashboard, all tools, and unlimited document downloads.
         </p>
         <div className="herobtns">
           <Link className="btn primary big" href="/interview">Get Started</Link>
@@ -143,7 +144,7 @@ export default function Home() {
       </nav>
 
       <ul className="statstrip" aria-label="At a glance">
-        <li><strong>{ALL_MOTIONS.length}</strong><span>court motion templates</span></li>
+        <li><strong>{ALL_MOTIONS.length}</strong><span>document templates</span></li>
         <li><strong>$5</strong><span>per finished document</span></li>
         <li><strong>Free</strong><span>motion interview</span></li>
         <li><strong>Any device</strong><span>phone, tablet, or computer</span></li>

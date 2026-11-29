@@ -9,7 +9,7 @@ import { SITE_URL } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Motion library — court motion templates for self-represented people',
-  description: `Browse ${ALL_MOTIONS.length} court motion templates by category — continuances, extensions of time, fee waivers, custody and support changes, eviction, protection orders, appeals, and more. Start any one and answer its questions to get a filing-ready PDF.`,
+  description: `Browse ${ALL_MOTIONS.length} document templates by category — court motions, wills, disability applications and appeals, LLC and nonprofit formation, and more. Start any one and answer its questions to get a ready-to-use PDF.`,
   alternates: { canonical: '/library' },
   openGraph: { url: '/library', title: 'Motion library | quikForm' },
 };

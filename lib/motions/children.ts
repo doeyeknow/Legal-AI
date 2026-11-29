@@ -84,6 +84,7 @@ export const CHILD_COMPOUND_KEYS: readonly string[] = [
  *  'casePending' / 'urgency' (about an order, the change, or
  *  procedure). */
 export const CHILD_ARRANGEMENT_KEYS: readonly string[] = [
+  'guardianNomination',
   'newArrangement',
   'planRequested',
   'custodyWishes',

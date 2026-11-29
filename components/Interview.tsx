@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { MotionDef, MotionField, Answers } from '@/lib/motions/types';
 import { SHARED_FIELDS, DISCLAIMER, fill } from '@/lib/motions/types';
 import { composeChildrenAnswers, expandChildrenQueue, readChildrenCount, readHasChildren, CHILDREN_COUNT_KEY, HAS_CHILDREN_KEY } from '@/lib/motions/children';
+import { buildQueue, withStateParty } from '@/lib/motions/queue';
 import { ALL_MOTIONS, CATEGORIES } from '@/lib/motions/data';
 import { matchSituation, getMotion } from '@/lib/motions/match';
 import { Icon, CATEGORY_ICONS, type IconName } from './icons';
@@ -45,39 +46,7 @@ interface QuickBadge { label: string; primary?: boolean; icon?: IconName; sel?: 
 // Criminal-matter party rules live in lib/state-party (shared
 // with the PDF generator): the other side is the State.
 
-/** The answers as the document generator should see them: for a
- *  criminal matter, an opposingParty that was never filled (the
- *  question is skipped) is derived from the state answer here as
- *  the final guarantee. */
-function withStateParty(m: MotionDef, a: Answers): Answers {
-  if (isCriminalAdversarial(m) && !a.opposingParty && a.state) {
-    const p = statePartyName(a.state);
-    if (p) return { ...a, opposingParty: p };
-  }
-  return a;
-}
-
-/** Build a motion's question queue: shared fields (minus the
- *  seeded/skipped keys) + the motion's own fields. Two matter
- *  types never get the adversarial shared questions:
- *  - in-re matters (name change, probate, guardianship, adoption,
- *    record relief): there IS no opposing party — the caption's
- *    matter name comes from the motion's own answers (lib/pdf.ts
- *    inReMatter).
- *  - criminal / post-conviction matters: the other side is the
- *    State, auto-filled from the state answer (statePartyName),
- *    and there is no opposing attorney to name either.
- *  Everything else (protection orders, custody, civil) keeps both
- *  questions — there genuinely is a respondent/other party. */
-function buildQueue(m: MotionDef, skip: Set<string>): MotionField[] {
-  const s = new Set(skip);
-  if (m.captionStyle === 'in-re' || isCriminalAdversarial(m)) {
-    s.add('opposingParty');
-    s.add('opposingAttorney');
-  }
-  const shared = SHARED_FIELDS.filter((f) => !s.has(f.key));
-  return [...shared, ...m.fields.filter((f) => !s.has(f.key))];
-}
+// buildQueue / withStateParty live in lib/motions/queue.ts.
 interface FilingInfo {
   heading: string;
   countyName: string | null;
@@ -807,7 +776,7 @@ export default function Interview() {
     }
     // The whole queue is answered — land where the normal flow
     // would have gone next.
-    if (m.id !== 'fee-waiver' && !d.feeWaiverAdded) {
+    if (m.id !== 'fee-waiver' && !m.docKind && !d.feeWaiverAdded) {
       setStage('feew-choice');
       say('bot', feewPitch(subj === 'other', saved.fullName || ''));
       return;
@@ -997,7 +966,7 @@ export default function Interview() {
       return;
     }
     if (stage === 'fields') {
-      if (motion && motion.id === 'fee-waiver') {
+      if (motion && (motion.id === 'fee-waiver' || motion.docKind)) {
         enterReview();
       } else {
         setStage('feew-choice');
