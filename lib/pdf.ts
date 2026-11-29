@@ -343,7 +343,15 @@ async function generatePlainPdf(input: PdfInput, a: Answers): Promise<Uint8Array
     year: 'numeric', month: 'long', day: 'numeric',
   });
 
-  if (motion.docKind === 'ssa' && motion.id !== 'ssa-application-worksheet') {
+  if (motion.docKind === 'letter') {
+    w.para(a.fullName || '', { spaceAfter: 0 });
+    w.para(a.address || '', { spaceAfter: 0 });
+    w.para(`${a.phone || ''}${a.email ? ' · ' + a.email : ''}`, { spaceAfter: 0 });
+    w.para(today, { spaceAfter: 10 });
+    if (a.recipientName) w.para(a.recipientName, { spaceAfter: 0 });
+    if (a.recipientAddress) w.para(a.recipientAddress, { spaceAfter: 10 });
+    w.para(`Re: ${a.subjectLine || motion.name}`, { bold: true, spaceAfter: 8 });
+  } else if (motion.docKind === 'ssa' && motion.id !== 'ssa-application-worksheet') {
     w.para(a.fullName || '', { spaceAfter: 0 });
     w.para(a.address || '', { spaceAfter: 0 });
     w.para(`${a.phone || ''}${a.email ? ' · ' + a.email : ''}`, { spaceAfter: 0 });
@@ -378,6 +386,30 @@ async function generatePlainPdf(input: PdfInput, a: Answers): Promise<Uint8Array
   w.gap(6);
   await drawSignature(w, doc, input, a);
   signatureBlock(w, a, today);
+
+  if (motion.docKind === 'agreement') {
+    w.gap(8);
+    w.para('___________________________________', { spaceAfter: 2 });
+    w.para(`${a.counterpartyName || 'Other party'} — signature`, { size: 11, spaceAfter: 0 });
+    w.para('Printed name / title: ________________________   Date: ________________________', { size: 11, spaceAfter: 6 });
+  }
+
+  if (motion.docKind === 'deed' || (motion.docKind === 'estate' && motion.id !== 'hipaa-authorization')) {
+    w.heading('Witnesses');
+    for (const n of [1, 2]) {
+      w.gap(10);
+      w.para('___________________________________', { spaceAfter: 2 });
+      w.para(`Witness ${n} signature`, { size: 11, spaceAfter: 0 });
+      w.para('Printed name: ________________________   Address: ________________________', { size: 11, spaceAfter: 0 });
+      w.para('Date: ________________________', { size: 11, spaceAfter: 6 });
+    }
+    w.heading('Notary Acknowledgment');
+    w.para(`State of ${a.state || '__________'}. This instrument was acknowledged before me on ________________________, by ${a.fullName || '__________'}, who is personally known to me or proved to me on the basis of satisfactory evidence.`);
+    w.gap(12);
+    w.para('___________________________________', { spaceAfter: 2 });
+    w.para('Notary Public', { size: 11, spaceAfter: 0 });
+    w.para('[SEAL]', { size: 11, spaceAfter: 10 });
+  }
 
   filingPages(w, input, a);
   doc.setTitle(`${motion.name} — ${a.fullName || ''}`);

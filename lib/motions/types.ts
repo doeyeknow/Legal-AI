@@ -18,7 +18,11 @@ export type MotionCategory =
   | 'Forms & Companions'
   | 'Wills & Estate'
   | 'Disability (SSA)'
-  | 'Business & Nonprofit';
+  | 'Business & Nonprofit'
+  | 'Consumer Letters'
+  | 'Property & Vehicles'
+  | 'Licensing Packets'
+  | 'Intellectual Property';
 
 export interface MotionField {
   key: string;
@@ -84,7 +88,7 @@ export interface MotionDef {
    *  LLC / nonprofit formation document. The interview skips the
    *  court-caption shared fields for these kinds, and the closing
    *  steps are signing/submission steps instead of court filing. */
-  docKind?: 'will' | 'ssa' | 'business';
+  docKind?: 'will' | 'ssa' | 'business' | 'estate' | 'agreement' | 'letter' | 'deed' | 'licensing' | 'ip';
 }
 
 /** Caption fields collected once for every motion (catalog Part 1A). */

@@ -23,6 +23,12 @@ import { FORMS2_MOTIONS } from './data-forms2';
 import { WILLS_MOTIONS } from './data-wills';
 import { DISABILITY_MOTIONS } from './data-disability';
 import { BUSINESS_MOTIONS } from './data-business';
+import { ESTATE_MOTIONS } from './data-estate';
+import { CONTRACT_MOTIONS } from './data-contracts';
+import { CONSUMER_MOTIONS } from './data-consumer';
+import { PROPERTY_MOTIONS } from './data-property';
+import { LICENSING_MOTIONS } from './data-licensing';
+import { IP_MOTIONS } from './data-ip';
 
 export const ALL_MOTIONS: MotionDef[] = [
   ...TOP_MOTIONS,
@@ -49,6 +55,12 @@ export const ALL_MOTIONS: MotionDef[] = [
   ...WILLS_MOTIONS,
   ...DISABILITY_MOTIONS,
   ...BUSINESS_MOTIONS,
+  ...ESTATE_MOTIONS,
+  ...CONTRACT_MOTIONS,
+  ...CONSUMER_MOTIONS,
+  ...PROPERTY_MOTIONS,
+  ...LICENSING_MOTIONS,
+  ...IP_MOTIONS,
 ].sort((a, b) => a.num - b.num);
 
 export const CATEGORIES = [
@@ -68,4 +80,8 @@ export const CATEGORIES = [
   'Wills & Estate',
   'Disability (SSA)',
   'Business & Nonprofit',
+  'Consumer Letters',
+  'Property & Vehicles',
+  'Licensing Packets',
+  'Intellectual Property',
 ] as const;
