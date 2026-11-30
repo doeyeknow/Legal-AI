@@ -24,6 +24,11 @@ import { getMotion } from '@/lib/motions/match';
 import ContextMenu, { type CtxAction } from './ContextMenu';
 import { Icon } from './icons';
 import { documentPdfUrl, downloadPdf, printPdf, shareDocument } from './finderActions';
+import { bundleFromDocuments, bundleSteps, type BundleCaseInfo } from '@/lib/business-bundles';
+import { SSA_DOCUMENT_IDS, disabilityFromDocuments, disabilitySteps, type DisabilityCaseInfo } from '@/lib/disability-case';
+import SignaturePad from './SignaturePad';
+import DocIcon from './DocIcon';
+import DocEditChat from './DocEditChat';
 
 function fmtDate(iso: string): string {
   const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
@@ -39,7 +44,7 @@ function fmtDateTime(iso: string): string {
     : d.toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
-function CaseView({ caseId }: { caseId: string }) {
+function CaseView({ caseId, backHref = '/dashboard', backLabel = '← All cases' }: { caseId: string; backHref?: string; backLabel?: string }) {
   const [data, setData] = useState<CaseDetailT | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,17 +68,21 @@ function CaseView({ caseId }: { caseId: string }) {
 
   if (error) return <p className="error">{error}</p>;
   if (!data) return <p className="fineprint">Loading the case…</p>;
-  return <CaseSections data={data} setData={setData} reload={load} />;
+  return <CaseSections data={data} setData={setData} reload={load} backHref={backHref} backLabel={backLabel} />;
 }
 
 function CaseSections({
   data,
   setData,
   reload,
+  backHref,
+  backLabel,
 }: {
   data: CaseDetailT;
   setData: (d: CaseDetailT) => void;
   reload: () => void;
+  backHref: string;
+  backLabel: string;
 }) {
   const [statusBusy, setStatusBusy] = useState(false);
 
@@ -92,20 +101,29 @@ function CaseSections({
     }
   }
 
+  const bundleInfo = bundleFromDocuments(data.documents, data.title, data.state);
+  const disabilityInfo = bundleInfo ? null : disabilityFromDocuments(data.documents);
+
   return (
     <div>
-      <p><Link href="/dashboard">← All cases</Link></p>
+      <p><Link href={backHref}>{backLabel}</Link></p>
       <h1>{data.title}</h1>
       <p className="fineprint">
-        {[data.courtName, data.county ? `${data.county} County` : '', data.state]
-          .filter(Boolean)
-          .join(' · ')}
-        {data.caseNumber ? ` · Case No. ${data.caseNumber}` : ' · No case number recorded'}
-        {data.relation === 'other'
-          ? ` · Prepared for ${data.subjectName || 'someone else'} — you are the preparer`
-          : ''}
+        {bundleInfo
+          ? `${bundleInfo.bundle.label} · ${bundleInfo.state || 'State not recorded'} · ${bundleInfo.completedIds.length} of ${bundleInfo.bundle.documentIds.length} documents complete`
+          : disabilityInfo
+            ? `Disability (SSA) case file · ${disabilityInfo.completedIds.length} of ${SSA_DOCUMENT_IDS.length} documents complete`
+            : <>
+              {[data.courtName, data.county ? `${data.county} County` : '', data.state]
+                .filter(Boolean)
+                .join(' · ')}
+              {data.caseNumber ? ` · Case No. ${data.caseNumber}` : ' · No case number recorded'}
+              {data.relation === 'other'
+                ? ` · Prepared for ${data.subjectName || 'someone else'} — you are the preparer`
+                : ''}
+            </>}
       </p>
-      {(() => {
+      {!bundleInfo && !disabilityInfo && (() => {
         const rs = caseReplyState(data.comms, localToday());
         return rs.awaitingReply ? (
           <p>
@@ -118,7 +136,7 @@ function CaseSections({
           <p>
             <strong>Draft — interview in progress.</strong>{' '}
             {data.draftMotionId
-              ? `This is a ${getMotion(data.draftMotionId)?.name || 'motion'} interview that hasn't been finished yet, so there is no document. `
+              ? `This is a ${getMotion(data.draftMotionId)?.name || 'document'} interview that hasn't been finished yet, so there is no document. `
               : 'This interview hasn\'t been finished yet, so there is no document. '}
             Last updated {fmtDateTime(data.updatedAt)}. Pick it up where you left off:
           </p>
@@ -128,7 +146,7 @@ function CaseSections({
             </Link>
           </p>
         </div>
-      ) : (
+      ) : bundleInfo || disabilityInfo ? null : (
         <div className="field inlinefield">
           <label htmlFor="case-status">Case status</label>
           <select
@@ -144,19 +162,293 @@ function CaseSections({
         </div>
       )}
 
-      <CaseTimeline data={data} setData={setData} />
-      <DocumentsSection data={data} reload={reload} />
-      <DeadlinesSection data={data} setData={setData} />
-      <AppearanceSection data={data} setData={setData} />
-      <CallCompanionSection data={data} reload={reload} />
-      <CommsSection data={data} setData={setData} />
-      <CourtMailSection data={data} />
-      <WatchSection data={data} setData={setData} reload={reload} />
+      {bundleInfo ? (
+        <>
+          <BusinessBundleSection data={data} info={bundleInfo} />
+          <DocumentsSection data={data} reload={reload} title="Formation documents" />
+        </>
+      ) : disabilityInfo ? (
+        <>
+          <DisabilitySection data={data} info={disabilityInfo} reload={reload} />
+          <DocumentsSection data={data} reload={reload} />
+        </>
+      ) : (
+        <>
+          <CaseTimeline data={data} setData={setData} />
+          <DocumentsSection data={data} reload={reload} />
+          <DeadlinesSection data={data} setData={setData} />
+          <AppearanceSection data={data} setData={setData} />
+          <CallCompanionSection data={data} reload={reload} />
+          <CommsSection data={data} setData={setData} />
+          <CourtMailSection data={data} />
+          <WatchSection data={data} setData={setData} reload={reload} />
+        </>
+      )}
     </div>
   );
 }
 
-function DocumentsSection({ data, reload }: { data: CaseDetailT; reload: () => void }) {
+function BusinessBundleSection({ data, info }: { data: CaseDetailT; info: BundleCaseInfo }) {
+  const steps = bundleSteps(info.bundle, info.state, info.entityName);
+  return (
+    <section className="dashsection" id="formation">
+      <h2><Icon name={info.bundle.id === 'llc' ? 'briefcase' : 'heart'} size={22} /> {info.bundle.label} file</h2>
+      <p>
+        This case file holds the documents for {info.entityName || 'this formation'}
+        {info.state ? ` in ${info.state}` : ''}. Complete the remaining documents below, then
+        follow the filing steps for that state.
+      </p>
+      <div>
+        {info.bundle.documentIds.map((motionId) => {
+          const motion = getMotion(motionId);
+          const doc = data.documents.find((d) => d.motionId === motionId);
+          const isNext = info.nextMotionId === motionId;
+          return (
+            <div className="acctcard" key={motionId}>
+              <h3>{motion?.name || motionId}</h3>
+              <p className="fineprint">
+                {doc
+                  ? `Complete · ${fmtDateTime(doc.createdAt)}`
+                  : isNext
+                    ? 'Next document to complete'
+                    : 'Not started yet'}
+              </p>
+              <div className="choices">
+                {doc ? (
+                  <a className="btn" href={documentPdfUrl(data.id, doc.id)}>Download PDF</a>
+                ) : (
+                  <Link
+                    className="btn primary"
+                    href={`/interview?motion=${encodeURIComponent(motionId)}&case=${encodeURIComponent(data.id)}`}
+                  >
+                    Start this document
+                  </Link>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <h3>Steps to launch{info.state ? ` in ${info.state}` : ''}</h3>
+      <ol>
+        {steps.map((s, i) => (
+          <li key={i}>
+            <p>{s.text}</p>
+            {s.links && (
+              <p className="steplinks">
+                {s.links.map((l) => (
+                  <a key={l.url} href={l.url} target="_blank" rel="noreferrer">{l.label} ↗</a>
+                ))}
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p className="fineprint">
+        Document preparation only — not a law firm and not legal advice. State filing fees,
+        forms, and annual requirements vary; confirm them with the filing office before you file.
+      </p>
+    </section>
+  );
+}
+
+function DisabilitySection({ data, info, reload }: { data: CaseDetailT; info: DisabilityCaseInfo; reload: () => void }) {
+  const steps = disabilitySteps(info);
+  const [signature, setSignature] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [finding, setFinding] = useState(false);
+  const [found, setFound] = useState<{ name: string; email: string; source: string }[] | null>(null);
+  const [manualEmails, setManualEmails] = useState<Record<string, string>>({});
+  const [editRows, setEditRows] = useState<{ text: string; email: string }[]>(() =>
+    info.providers.map((p) => ({
+      text: (p.hint || p.name).replace(p.email, '').replace(/[\s—–\-:,;]+$/g, '').trim() || p.name,
+      email: p.email,
+    })),
+  );
+  const [editInitials, setEditInitials] = useState(info.latestAnswers.patientInitials || '');
+  const [editSsnLast4, setEditSsnLast4] = useState(info.latestAnswers.ssnLast4 || '');
+  const [editDob, setEditDob] = useState(info.latestAnswers.dateOfBirth || '');
+  const [savingInfo, setSavingInfo] = useState(false);
+  const [savedInfo, setSavedInfo] = useState(false);
+
+  async function findEmails() {
+    setFinding(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/disability/find-provider-emails', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ caseId: data.id }),
+      });
+      const out = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(out?.message || out?.error || 'Provider emails could not be looked up.');
+        return;
+      }
+      setFound(out.providers || []);
+    } catch {
+      setError('Provider emails could not be looked up — check your connection and try again.');
+    } finally {
+      setFinding(false);
+    }
+  }
+
+  async function sendRequests() {
+    if (!signature) return;
+    setSending(true);
+    setError(null);
+    setResult(null);
+    try {
+      const res = await fetch('/api/disability/records-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ caseId: data.id, signature, providerEmails: manualEmails }),
+      });
+      const out = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(out?.message || out?.error || 'The requests could not be sent.');
+        return;
+      }
+      const sentCount = out.sent?.length || 0;
+      const failedCount = out.failed?.length || 0;
+      const notFoundCount = out.notFound?.length || 0;
+      setResult(
+        `Sent ${sentCount} records request${sentCount === 1 ? '' : 's'} from ${out.from}. Replies will come back to that address.` +
+          (failedCount ? ` ${failedCount} could not be sent — check the addresses and try again.` : '') +
+          (notFoundCount ? ` No email could be found for ${notFoundCount} provider${notFoundCount === 1 ? '' : 's'} — type an email for ${notFoundCount === 1 ? 'it' : 'them'} above and send again.` : ''),
+      );
+      setConfirming(false);
+      reload();
+    } catch {
+      setError('The requests could not be sent — check your connection and try again.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <section className="dashsection" id="disability">
+      <h2>Disability case file</h2>
+      <p>
+        This file follows the Social Security steps, not court filing. Complete the documents
+        below, request your medical records, and file each stage before its deadline.
+      </p>
+      <div>
+        {SSA_DOCUMENT_IDS.map((motionId) => {
+          const motion = getMotion(motionId);
+          const doc = data.documents.find((d) => d.motionId === motionId);
+          return (
+            <div className="acctcard" key={motionId}>
+              <h3>{motion?.name || motionId}</h3>
+              <p className="fineprint">{doc ? `Complete · ${fmtDateTime(doc.createdAt)}` : 'Not started yet'}</p>
+              <div className="choices">
+                {doc ? (
+                  <a className="btn" href={documentPdfUrl(data.id, doc.id)}>Download PDF</a>
+                ) : (
+                  <Link
+                    className="btn primary"
+                    href={`/interview?motion=${encodeURIComponent(motionId)}&case=${encodeURIComponent(data.id)}`}
+                  >
+                    Start this document
+                  </Link>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <h3>Request medical records</h3>
+      {info.providers.length ? (
+        <>
+          <p>
+            We will email each provider below a request for your complete medical history, with
+            your signed release of information attached. Replies come back to your platform inbox
+            address. A provider may require its own form or a copy fee instead. Emails you did
+            not list are looked up automatically — the provider&rsquo;s published email first,
+            then the hospital&rsquo;s medical-records email. An address is never guessed.
+          </p>
+          <ul>
+            {(found ?? info.providers).map((p) => (
+              <li key={`${p.name}-${p.email || 'none'}`}>
+                {p.name} — {p.email ? p.email : 'email not found yet'}
+                {'source' in p && p.source === 'records' ? ' (hospital records email)' : ''}
+                {'source' in p && p.source === 'found' ? ' (found automatically)' : ''}
+                {!p.email && (
+                  <span className="field">
+                    <input
+                      type="email"
+                      placeholder="Type this provider's records email"
+                      value={manualEmails[p.name] || ''}
+                      onChange={(e) =>
+                        setManualEmails({ ...manualEmails, [p.name]: e.target.value })
+                      }
+                    />
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="choices">
+            <button className="btn" disabled={finding || sending} onClick={findEmails}>
+              {finding ? 'Finding emails…' : 'Find provider emails'}
+            </button>
+          </div>
+          <p>Sign the release of information:</p>
+          <SignaturePad onChange={setSignature} />
+          {error && <p className="error">{error}</p>}
+          {result && <p className="savednote">{result}</p>}
+          {!confirming ? (
+            <div className="choices">
+              <button className="btn primary" disabled={!signature || sending} onClick={() => setConfirming(true)}>
+                Send records requests
+              </button>
+            </div>
+          ) : (
+            <div className="choices">
+              <button className="btn primary" disabled={!signature || sending} onClick={sendRequests}>
+                {sending ? 'Sending…' : `Send to ${info.providers.length} provider${info.providers.length === 1 ? '' : 's'} now`}
+              </button>
+              <button className="btn" disabled={sending} onClick={() => setConfirming(false)}>Cancel</button>
+            </div>
+          )}
+        </>
+      ) : (
+        <p>
+          No providers are listed in this case yet. Open the menu on a disability document
+          below, choose Edit, and tell the chatbot to add your hospitals and doctors — the
+          request panel will appear here. Provider emails are looked up automatically.
+        </p>
+      )}
+
+      <h3>Social Security steps</h3>
+      <ol>
+        {steps.map((s, i) => (
+          <li key={i}>
+            <p>{s.text}</p>
+            {s.links && (
+              <p className="steplinks">
+                {s.links.map((l) => (
+                  <a key={l.url} href={l.url} target="_blank" rel="noreferrer">{l.label} ↗</a>
+                ))}
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p className="fineprint">
+        Document preparation only — not a law firm and not legal advice. Social Security decides
+        disability claims on medical evidence; a disability lawyer or advocate can help, and fees
+        are regulated and usually paid only from back benefits if you win.
+      </p>
+    </section>
+  );
+}
+
+function DocumentsSection({ data, reload, title = 'Documents' }: { data: CaseDetailT; reload: () => void; title?: string }) {
   const [renaming, setRenaming] = useState<CaseDetailT['documents'][number] | null>(null);
   const [renameTo, setRenameTo] = useState('');
   const [trashing, setTrashing] = useState<CaseDetailT['documents'][number] | null>(null);
@@ -164,6 +456,7 @@ function DocumentsSection({ data, reload }: { data: CaseDetailT; reload: () => v
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<PreviewTarget | null>(null);
+  const [editing, setEditing] = useState<CaseDetailT['documents'][number] | null>(null);
 
   const openPreview = (d: CaseDetailT['documents'][number]) =>
     setPreview({
@@ -227,6 +520,7 @@ function DocumentsSection({ data, reload }: { data: CaseDetailT; reload: () => v
           });
         },
       },
+      { label: 'Edit', icon: 'pencil', onSelect: () => setEditing(d) },
       { label: 'Rename', icon: 'pencil', onSelect: () => { setRenaming(d); setRenameTo(d.label || d.motionName); } },
       { label: 'Properties', icon: 'info', onSelect: () => setProps(d) },
       { label: 'Trash', icon: 'trash', danger: true, onSelect: () => setTrashing(d) },
@@ -235,7 +529,7 @@ function DocumentsSection({ data, reload }: { data: CaseDetailT; reload: () => v
 
   return (
     <section className="dashsection" id="documents">
-      <h2>Documents</h2>
+      <h2>{title}</h2>
       {notice && <p className="finder-notice" role="status">{notice}</p>}
       {data.documents.length === 0 && (
         <p>
@@ -248,7 +542,7 @@ function DocumentsSection({ data, reload }: { data: CaseDetailT; reload: () => v
           {data.documents.map((d) => (
             <li key={d.id}>
               <ContextMenu actions={docActions(d)} menuLabel={`Menu for ${d.label || d.motionName}`} className="filerow" onOpen={() => openPreview(d)}>
-                <span className="fileicon" aria-hidden="true"><Icon name="doc" size={24} /></span>
+                <span className="fileicon" aria-hidden="true">{getMotion(d.motionId) ? <DocIcon motion={getMotion(d.motionId)!} size={30} /> : <Icon name="doc" size={24} />}</span>
                 <span className="filetexts">
                   <strong>{d.label || d.motionName}</strong>
                   <span className="fineprint">
@@ -268,6 +562,21 @@ function DocumentsSection({ data, reload }: { data: CaseDetailT; reload: () => v
         </p>
       )}
       {preview && <DocPreview target={preview} onClose={() => setPreview(null)} />}
+      {editing && (
+        <Modal title={`Edit ${editing.label || editing.motionName}`} onClose={() => setEditing(null)}>
+          <DocEditChat
+            caseId={data.id}
+            docId={editing.id}
+            motionId={editing.motionId}
+            docName={editing.label || editing.motionName}
+            answers={editing.answers || {}}
+            onDone={() => {
+              setEditing(null);
+              reload();
+            }}
+          />
+        </Modal>
+      )}
       {renaming && (
         <Modal title="Rename document" onClose={() => setRenaming(null)}>
           <div className="field">
@@ -1015,10 +1324,10 @@ function WatchSection({
   );
 }
 
-export default function CaseDetail({ caseId }: { caseId: string }) {
+export default function CaseDetail({ caseId, backHref, backLabel }: { caseId: string; backHref?: string; backLabel?: string }) {
   return (
     <DashGate>
-      {() => <CaseView caseId={caseId} />}
+      {() => <CaseView caseId={caseId} backHref={backHref} backLabel={backLabel} />}
     </DashGate>
   );
 }

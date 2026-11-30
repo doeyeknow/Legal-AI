@@ -54,6 +54,10 @@ export function buildQueue(m: MotionDef, skip: Set<string>): MotionField[] {
   if (m.docKind) {
     for (const k of NON_COURT_SKIP) s.add(k);
   }
-  const shared = SHARED_FIELDS.filter((f) => !s.has(f.key));
+  const shared = SHARED_FIELDS.filter((f) => !s.has(f.key)).map((f) =>
+    m.docKind === 'business' && f.key === 'state'
+      ? { ...f, label: 'What state will the business or nonprofit be formed in?' }
+      : f,
+  );
   return [...shared, ...m.fields.filter((f) => !s.has(f.key))];
 }

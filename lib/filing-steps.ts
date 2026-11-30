@@ -108,6 +108,9 @@ function ssaSteps(motion: MotionDef, answers?: Record<string, string>): FilingIn
 
 function businessSteps(motion: MotionDef, stateAnswer: string): FilingInfo {
   const st = stateAnswer.trim();
+  const agency = st
+    ? `the ${st} Secretary of State (or the corporations division that handles business filings in ${st})`
+    : 'your Secretary of State (or the corporations division that handles business filings in your state)';
   const sba = { label: 'SBA: register your business', url: 'https://www.sba.gov/business-guide/launch-your-business/register-your-business' };
   const ein = { label: 'IRS: apply for an EIN online', url: 'https://www.irs.gov/businesses/small-businesses-self-employed/apply-for-an-employer-identification-number-ein-online' };
   const exempt = { label: 'IRS: applying for tax-exempt status', url: 'https://www.irs.gov/charities-non-profits/applying-for-tax-exempt-status' };
@@ -116,11 +119,11 @@ function businessSteps(motion: MotionDef, stateAnswer: string): FilingInfo {
       return {
         zip: '', heading: 'How to form your LLC', countyName: null, approximate: false,
         steps: [
-          { text: `Check that the LLC name is available${st ? ` in ${st}` : ''} on your Secretary of State's business search, then file the Articles of Organization with the Secretary of State (online in most states) and pay the state filing fee. Some states require their own form — use this document to prepare the information.`, links: [sba] },
-          { text: 'The LLC exists when the state accepts the filing. Keep the accepted/stamped copy with your records.' },
+          { text: `Check that the LLC name is available${st ? ` in ${st}` : ''} on ${agency}'s business search, then file the Articles of Organization with ${agency} (online in most states) and pay the state filing fee. Some states require their own form — use this document to prepare the information.`, links: [sba] },
+          { text: `The LLC exists when ${st || 'the state'} accepts the filing. Keep the accepted/stamped copy with your records.` },
           { text: 'Adopt an Operating Agreement (even for a single member), then apply for an EIN at irs.gov — it is free; never pay a third-party site for one.', links: [ein] },
-          { text: 'Open a separate business bank account, and check state and local business-license requirements for your activity.' },
-          { text: 'Calendar your state annual report and any franchise tax. Missing them can dissolve the LLC.' },
+          { text: `Open a separate business bank account, and check ${st ? `${st} and local` : 'state and local'} business-license requirements for your activity.` },
+          { text: `Calendar the ${st ? `${st} ` : 'state '}annual report and any franchise tax. Missing them can dissolve the LLC.` },
         ],
       };
     case 'llc-operating-agreement':
@@ -145,11 +148,11 @@ function businessSteps(motion: MotionDef, stateAnswer: string): FilingInfo {
       return {
         zip: '', heading: 'How to incorporate your nonprofit', countyName: null, approximate: false,
         steps: [
-          { text: `File the Articles of Incorporation with the Secretary of State${st ? ` of ${st}` : ''} and pay the state filing fee. Some states require their own form — use this document to prepare the information, and keep the IRS-required purpose, limitations, and dissolution language.`, links: [sba] },
+          { text: `File the Articles of Incorporation with ${agency} and pay the state filing fee. Some states require their own form — use this document to prepare the information, and keep the IRS-required purpose, limitations, and dissolution language.`, links: [sba] },
           { text: 'Hold an organizational board meeting: adopt bylaws, elect officers, and record it in minutes.' },
           { text: 'Apply for an EIN at irs.gov (free), then open a bank account in the corporation\'s name.', links: [ein] },
           { text: 'Apply for federal tax exemption (Form 1023-EZ or 1023) within 27 months of incorporation so approval is retroactive to incorporation. Incorporation alone does not make donations tax-deductible.', links: [exempt] },
-          { text: 'Check whether your state requires charity registration before soliciting donations, and calendar annual state filings.' },
+          { text: `Check whether ${st || 'your state'} requires charity registration before soliciting donations, and calendar annual ${st ? `${st} ` : 'state '}filings.` },
         ],
       };
     case 'nonprofit-bylaws':

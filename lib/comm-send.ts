@@ -37,6 +37,8 @@ export async function sendViaResend(input: {
   /** Optional extra headers, e.g. In-Reply-To / References so a
    *  reply threads under the original in the recipient's mailbox. */
   headers?: Record<string, string>;
+  /** Optional attachments (Resend format: base64 content). */
+  attachments?: { filename: string; content: string }[];
 }): Promise<CommSendResult> {
   let res: Response;
   try {
@@ -53,6 +55,7 @@ export async function sendViaResend(input: {
         text: input.text,
         reply_to: input.replyTo,
         ...(input.headers && Object.keys(input.headers).length ? { headers: input.headers } : {}),
+        ...(input.attachments && input.attachments.length ? { attachments: input.attachments } : {}),
       }),
     });
   } catch {

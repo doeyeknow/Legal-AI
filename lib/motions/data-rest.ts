@@ -18,7 +18,7 @@ export const REST_MOTIONS: MotionDef[] = [
     ],
     keywords: ['dismiss', 'throw out the lawsuit', 'no valid claim', 'wrong court', 'no jurisdiction', 'statute of limitations', 'never served', 'improper service'],
     fields: [
-      { key: 'grounds', statement: 'Movant moves to dismiss on the following grounds: {value}.', label: 'What are the grounds? (Failure to state a claim; lack of jurisdiction; improper venue; improper or insufficient service; statute of limitations; another case already pending — list all that apply.)', type: 'textarea', required: true },
+      { key: 'grounds', statement: 'Movant moves to dismiss on the following grounds: {value}.', label: 'What are the grounds? (Failure to state a claim; lack of jurisdiction; improper venue; improper or insufficient service; statute of limitations; another case already pending — list all that apply.)', type: 'list', required: true },
       { key: 'servedDate', statement: 'The complaint in this matter was served on movant on {value}.', label: 'What date was the complaint served on you? (This matters for your deadline to respond.)', type: 'date', required: true },
       { key: 'defects', statement: 'The complaint is defective in the following specific respects: {value}.', label: 'Describe the specific defects in the complaint, claim by claim.', type: 'textarea', required: true },
       { key: 'memoAttached', statement: 'Movant states the following regarding a supporting memorandum of law: {value}.', label: 'Will you attach a memorandum of law? Most courts expect one for this motion.', type: 'select', options: ['Yes', 'No'], required: true },
@@ -43,8 +43,8 @@ export const REST_MOTIONS: MotionDef[] = [
     ],
     keywords: ['summary judgment', 'no trial needed', 'facts are agreed', 'no evidence', 'undisputed facts', 'decide without trial'],
     fields: [
-      { key: 'undisputedFacts', statement: 'The following material facts are undisputed, each tied to the evidence cited with it: {value}', label: 'List the undisputed material facts, one per line, each tied to its evidence (deposition page, document, or affidavit).', type: 'textarea', required: true },
-      { key: 'evidenceList', statement: 'Movant relies on the following evidence and exhibits: {value}', label: 'List the evidence/exhibits you are relying on.', type: 'textarea', required: true },
+      { key: 'undisputedFacts', statement: 'The following material facts are undisputed, each tied to the evidence cited with it: {value}', label: 'List the undisputed material facts, one per line, each tied to its evidence (deposition page, document, or affidavit).', type: 'list', required: true },
+      { key: 'evidenceList', statement: 'Movant relies on the following evidence and exhibits: {value}', label: 'List the evidence/exhibits you are relying on.', type: 'list', required: true },
       { key: 'legalGrounds', statement: 'These facts entitle movant to judgment as a matter of law for the following reasons: {value}', label: 'What are your legal grounds — why do these facts entitle you to win as a matter of law?', type: 'textarea', required: true },
       { key: 'discoveryStatus', statement: 'As to the state of discovery and any court deadline for a motion of this kind, movant states: {value}', label: 'Is discovery complete? Is there a court deadline for motions like this one, and what is it?', required: true },
       { key: 'scope', statement: 'This motion seeks judgment on: {value}.', label: 'Are you asking for judgment on the whole case or only part of it?', type: 'select', options: ['The whole case', 'Part of the case (partial)'], required: true },
@@ -69,7 +69,7 @@ export const REST_MOTIONS: MotionDef[] = [
     ],
     keywords: ['in limine', 'keep evidence out', 'exclude evidence', 'jury shouldnt hear', 'prior conviction', 'expert opinion', 'prejudicial'],
     fields: [
-      { key: 'items', statement: 'Movant asks the Court to exclude the following evidence and topics from trial: {value}', label: 'List each item of evidence or topic you want excluded, one per paragraph.', type: 'textarea', required: true },
+      { key: 'items', statement: 'Movant asks the Court to exclude the following evidence and topics from trial: {value}', label: 'List each item of evidence or topic you want excluded, one per paragraph.', type: 'list', required: true },
       { key: 'groundsEach', statement: 'The ground for excluding each item is as follows: {value}', label: 'For each item, give the ground: irrelevant, unfairly prejudicial, hearsay, privileged, or unreliable expert opinion.', type: 'textarea', required: true },
       { key: 'trialDate', statement: 'Trial in this matter is set for {value}.', label: 'What is the trial date?', type: 'date', required: true },
       { key: 'whereItAppears', statement: 'The evidence at issue appears in the following places: {value}.', label: 'Where does the evidence appear — exhibits, depositions, or expected testimony?', required: true },
@@ -97,7 +97,7 @@ export const REST_MOTIONS: MotionDef[] = [
       { key: 'requestedCourt', statement: 'Movant asks that this case be transferred to {value}.', label: 'What court and county are you asking to move it to?', required: true },
       { key: 'grounds', statement: 'The grounds for the transfer are: {value}.', label: 'What are the grounds — improper venue, convenience of parties and witnesses, or fairness/publicity?', type: 'select', options: ['Improper venue', 'Convenience of parties and witnesses', 'Fair trial / publicity'], required: true },
       { key: 'eventsWhere', statement: 'The events giving rise to this case occurred as follows: {value}', label: 'Where did the events in the case happen?', required: true },
-      { key: 'witnessesWhere', statement: 'The parties and key witnesses are located as follows: {value}', label: 'Where do the parties and key witnesses live? For convenience grounds, list key witnesses and what each would testify about.', type: 'textarea', required: true },
+      { key: 'witnessesWhere', statement: 'The parties and key witnesses are located as follows: {value}', label: 'Where do the parties and key witnesses live? For convenience grounds, list key witnesses and what each would testify about.', type: 'list', required: true },
     ],
     prayer: 'WHEREFORE, {fullName} respectfully asks this Court to transfer this case from {currentCourt} to {requestedCourt}.',
     companions: ['Affidavit in Support', 'Certificate of Service', 'Proposed Order'],
@@ -150,7 +150,7 @@ export const REST_MOTIONS: MotionDef[] = [
       { type: 'select', options: ['Privilege', 'Privacy', 'Trade secret', 'Burden', 'Harassment'], key: 'category', statement: 'Movant seeks protection on the following ground: {value}.', label: 'What category of protection — privilege, privacy, trade secret, burden, or harassment?', required: true },
       { key: 'burdenFacts', statement: 'The burden and sensitivity of the discovery demanded are shown by the following facts: {value}', label: 'What facts show the burden or sensitivity of what they are demanding?', type: 'textarea', required: true },
       { key: 'narrowed', statement: 'Movant would accept the following narrower discovery instead: {value}', label: 'What narrower discovery would you accept instead?', type: 'textarea', required: true },
-      { key: 'conferenceAttempts', statement: 'Before filing, movant made the following good-faith attempts to resolve this dispute with the opposing side: {value}', label: 'List your good-faith attempts to resolve this with the other side (dates and methods).', type: 'textarea', required: true },
+      { key: 'conferenceAttempts', statement: 'Before filing, movant made the following good-faith attempts to resolve this dispute with the opposing side: {value}', label: 'List your good-faith attempts to resolve this with the other side (dates and methods).', type: 'list', required: true },
     ],
     prayer: 'WHEREFORE, {fullName} respectfully asks this Court for a protective order limiting the discovery described above as stated in this motion.',
     companions: ['Certificate of Conference', 'The disputed requests (attach as exhibits)', 'Affidavit in Support', 'Proposed Order', 'Certificate of Service'],
@@ -358,7 +358,7 @@ export const REST_MOTIONS: MotionDef[] = [
     keywords: ['bond', 'bail', 'reduce bail', 'in jail', 'cant afford bail', 'own recognizance', 'release', 'bond reduction'],
     warning: 'Important: anyone charged with a crime who cannot afford a lawyer has a constitutional right to a court-appointed attorney. Ask the court for appointed counsel — criminal defense is generally not do-it-yourself work. This motion is one of the few defendants commonly file themselves while waiting for counsel.',
     fields: [
-      { key: 'arrestFacts', statement: 'Movant was arrested and booked as follows: {value}', label: 'What were you arrested/booked on, and on what date? List the charges.', type: 'textarea', required: true },
+      { key: 'arrestFacts', statement: 'Movant was arrested and booked as follows: {value}', label: 'What were you arrested/booked on, and on what date? List the charges.', type: 'list', required: true },
       { key: 'currentBond', statement: 'Bond is currently set as follows: {value}.', label: 'What is the current bond amount and type (cash, surety, recognizance)?', required: true },
       { key: 'requestedBond', statement: 'Movant asks the Court to set bond as follows: {value}.', label: 'What amount are you asking for — or are you asking for release on your own recognizance?', required: true },
       { key: 'abilityToPay', statement: 'Movant\'s ability to pay, including income, assets, and dependents, is as follows: {value}', label: 'Explain your ability to pay: income, assets, and dependents who rely on you.', type: 'textarea', required: true },
@@ -437,7 +437,7 @@ export const REST_MOTIONS: MotionDef[] = [
     keywords: ['suppress', 'illegal search', 'no warrant', 'miranda', 'unlawful stop', 'throw out evidence', 'fourth amendment'],
     warning: 'STRONG WARNING: this is the criminal motion most likely to hurt you if done badly — a badly framed suppression motion can waive issues. Anyone charged with a crime who cannot afford a lawyer has a constitutional right to appointed counsel. Get counsel first if at all possible.',
     fields: [
-      { key: 'evidenceItems', statement: 'Movant asks the Court to suppress the following evidence: {value}', label: 'Itemize the evidence you want suppressed.', type: 'textarea', required: true },
+      { key: 'evidenceItems', statement: 'Movant asks the Court to suppress the following evidence: {value}', label: 'Itemize the evidence you want suppressed.', type: 'list', required: true },
       { key: 'encounter', statement: 'The encounter that produced this evidence unfolded as follows: {value}', label: 'Describe the police encounter chronologically and in detail: who stopped or searched whom, when, where, what was said, whether consent was asked, given, or refused.', type: 'textarea', required: true },
       { key: 'warrant', statement: 'As to whether a warrant existed and what is known about it, movant states: {value}.', label: 'Was there a warrant? What do you know about it?', required: true },
       { key: 'grounds', statement: 'The constitutional grounds for suppression, item by item, are as follows: {value}', label: 'What is the constitutional ground for each item, in plain English (unlawful stop, warrantless search, interrogation without Miranda or after asking for a lawyer)?', type: 'textarea', required: true },
@@ -517,7 +517,7 @@ export const REST_MOTIONS: MotionDef[] = [
     keywords: ['new trial', 'verdict was wrong', 'judge made errors', 'jury instructions', 'newly discovered evidence', 'misconduct at trial'],
     fields: [
       { key: 'judgmentDate', statement: 'The judgment or verdict in this matter was entered on {value}, and this motion is filed within the time the rules allow.', label: 'What date was the judgment or verdict entered? (The deadline for this motion is short in most systems — commonly 10–30 days. This question comes first for a reason.)', type: 'date', required: true },
-      { key: 'grounds', statement: 'The grounds for a new trial are as follows: {value}', label: 'Itemize your grounds: error of law, verdict against the weight of the evidence, newly discovered evidence, juror or party misconduct. For each, name the specific ruling or evidence involved.', type: 'textarea', required: true },
+      { key: 'grounds', statement: 'The grounds for a new trial are as follows: {value}', label: 'Itemize your grounds: error of law, verdict against the weight of the evidence, newly discovered evidence, juror or party misconduct. For each, name the specific ruling or evidence involved.', type: 'list', required: true },
       { key: 'stayToo', statement: 'As to staying enforcement of the judgment while this motion is pending, movant states: {value}.', label: 'Do you also want enforcement of the judgment stayed while this motion is pending? (That pairs with the Motion to Stay Execution.)', type: 'select', options: ['Yes', 'No'], required: true },
     ],
     prayer: 'WHEREFORE, {fullName} respectfully asks this Court to set aside the judgment entered on {judgmentDate} and grant a new trial.',

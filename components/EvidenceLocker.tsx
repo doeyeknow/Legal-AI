@@ -8,6 +8,8 @@ import Modal from './Modal';
 import DocPreview, { type PreviewTarget } from './DocPreview';
 import ContextMenu, { type CtxAction } from './ContextMenu';
 import { Icon } from './icons';
+import DocIcon from './DocIcon';
+import { getMotion } from '@/lib/motions/match';
 import {
   documentPdfUrl, downloadPdf, printPdf, shareDocument,
 } from './finderActions';
@@ -152,7 +154,7 @@ function LockerBody() {
           <li key={d.id}>
             <ContextMenu actions={docActions(d)} menuLabel={`Menu for ${d.label || d.motionName}`} className="filerow" onOpen={() => openPreview(d)}>
               <span className="fileicon" aria-hidden="true">
-                <Icon name="doc" size={26} />
+                {getMotion(d.motionId) ? <DocIcon motion={getMotion(d.motionId)!} size={32} /> : <Icon name="doc" size={26} />}
               </span>
               <span className="filetexts">
                 <strong>{d.label || d.motionName}</strong>

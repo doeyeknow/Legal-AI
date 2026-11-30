@@ -224,7 +224,7 @@ export function expandChildrenQueue(base: MotionField[], answers: Answers): Moti
     if (has !== 'yes' || count === null) continue;
     if (LIST_KEYS.has(f.key)) {
       for (let c = 1; c <= count; c++) {
-        out.push({ ...f, key: childKey(c, f.key), label: `Child ${c} — ${f.label}` });
+        out.push({ ...f, key: childKey(c, f.key), label: `Child ${c} — ${f.label}`, type: 'text' });
       }
     } else {
       out.push(f);

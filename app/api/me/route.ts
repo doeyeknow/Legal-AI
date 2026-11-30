@@ -50,7 +50,11 @@ export async function PATCH(req: NextRequest) {
   const profile = profileOrEmpty(user);
   if (body) {
     for (const k of Object.keys(cleaned) as (keyof typeof cleaned)[]) {
-      if (typeof body[k] === "string") profile[k] = cleaned[k];
+      if (typeof body[k] === "string") profile[k] = cleaned[k] as never;
+    }
+    if (Array.isArray(body.children)) profile.children = cleaned.children;
+    if (body.significantOther && typeof body.significantOther === "object") {
+      profile.significantOther = cleaned.significantOther;
     }
   }
   try {

@@ -3,6 +3,17 @@
 // interview prefill, and the auth API. Email lives on the account
 // itself, not in this profile block.
 
+export interface ProfileChild {
+  name: string;
+  dateOfBirth: string;
+}
+
+export interface SignificantOther {
+  name: string;
+  dateOfBirth: string;
+  relationship: string;
+}
+
 export interface ProfileInfo {
   fullName: string;
   street: string;
@@ -10,6 +21,13 @@ export interface ProfileInfo {
   state: string;
   zip: string;
   phone: string;
+  /** The account holder's birthday (YYYY-MM-DD), used to
+   *  prefill date-of-birth questions. */
+  dateOfBirth: string;
+  /** Children with birthdays, used to prefill the
+   *  interview's children questions. */
+  children: ProfileChild[];
+  significantOther: SignificantOther;
 }
 
 export const EMPTY_PROFILE: ProfileInfo = {
@@ -19,13 +37,17 @@ export const EMPTY_PROFILE: ProfileInfo = {
   state: '',
   zip: '',
   phone: '',
+  dateOfBirth: '',
+  children: [],
+  significantOther: { name: '', dateOfBirth: '', relationship: '' },
 };
 
 export interface ProfileFieldDef {
-  key: keyof ProfileInfo;
+  key: 'fullName' | 'street' | 'city' | 'state' | 'zip' | 'phone' | 'dateOfBirth';
   label: string;
   autoComplete?: string;
   full?: boolean;
+  type?: 'date';
 }
 
 export const PROFILE_FIELDS: ProfileFieldDef[] = [
@@ -35,6 +57,7 @@ export const PROFILE_FIELDS: ProfileFieldDef[] = [
   { key: 'state', label: 'State', autoComplete: 'address-level1' },
   { key: 'zip', label: 'ZIP code', autoComplete: 'postal-code' },
   { key: 'phone', label: 'Phone number', autoComplete: 'tel' },
+  { key: 'dateOfBirth', label: 'Your birthday', autoComplete: 'bday', type: 'date' },
 ];
 
 /** One-line mailing address for the PDF signature block, composed

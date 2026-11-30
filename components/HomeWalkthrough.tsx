@@ -6,7 +6,7 @@ import { Icon, type IconName } from './icons';
 
 /**
  * Homepage walkthrough: five steps from "something happened" to a
- * filed motion on your case timeline. Each step pairs a short
+ * finished document on your case timeline. Each step pairs a short
  * explanation with a small mock of the real screen. Steps advance
  * on their own (slowly) until the visitor picks one; reduced-motion
  * visitors get no auto-advance and no slide animation. All steps
@@ -27,8 +27,8 @@ const STEPS: Step[] = [
     title: 'Tell us what happened',
     short: 'Plain words',
     body:
-      'Type or say it the way you would to a friend. We match your situation to the right ' +
-      'court motion and show you why, or you can pick one from the library yourself.',
+      'Type or say it the way you would to a friend. We match what you need to the right ' +
+      'document and show you why, or you can pick one from the library yourself.',
     screen: ScreenSituation,
   },
   {
@@ -52,10 +52,10 @@ const STEPS: Step[] = [
   {
     icon: 'check',
     title: 'Review, sign, and choose how to pay',
-    short: 'Filing-ready PDF',
+    short: 'Finished PDF',
     body:
       'Check every answer and fix anything with one tap. Sign on screen, then pay $5 or use your membership to download ' +
-      'a filing-ready PDF. Need a fee waiver? We add that form for free.',
+      'the finished PDF with next-step instructions. For court filings, a fee waiver form can be added for free.',
     screen: ScreenReview,
   },
   {

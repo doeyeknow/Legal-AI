@@ -19,6 +19,7 @@ import type {
 } from "./dashboard-types";
 import type { Answers, MotionDef } from "./motions/types";
 import { caseReplyState, utcToday } from "./reply-state";
+import { bundleForMotion, entityNameFromAnswers } from "./business-bundles";
 
 /** The in-progress interview snapshot stored on a draft case row.
  *  Everything the interview needs to resume where it left off —
@@ -48,6 +49,7 @@ interface CaseRow {
   case_number: string | null;
   status: string;
   draft_data: DraftData | null;
+  latest_motion_id?: string | null;
   created_at: string;
   updated_at: string;
   document_count?: string;
@@ -112,6 +114,7 @@ function rowToSummary(r: CaseRow): CaseSummary {
       r.status === DRAFT_STATUS && r.draft_data?.motionId
         ? String(r.draft_data.motionId)
         : null,
+    latestMotionId: r.latest_motion_id || null,
     createdAt: new Date(r.created_at).toISOString(),
     updatedAt: new Date(r.updated_at).toISOString(),
     documentCount: r.document_count ? parseInt(r.document_count, 10) : 0,
@@ -136,6 +139,7 @@ export async function listCases(userId: string): Promise<CaseSummary[]> {
   const rows = await query<CaseRow>(
     `SELECT ${CASE_COLS},
        (SELECT count(*) FROM documents d WHERE d.case_id = c.id) AS document_count,
+       (SELECT d.motion_id FROM documents d WHERE d.case_id = c.id ORDER BY d.created_at DESC LIMIT 1) AS latest_motion_id,
        nd.id AS next_deadline_id, nd.type AS next_deadline_type,
        nd.label AS next_deadline_label, nd.due_at AS next_deadline_due
      FROM cases c
@@ -431,12 +435,23 @@ export async function updateCase(
 
 /** The case title an interview's answers imply — shared by draft
  *  rows and finished cases so a draft keeps its name on completion. */
+function bundleEntityName(motion: MotionDef, a: Answers): string {
+  const bundle = bundleForMotion(motion.id);
+  return bundle ? entityNameFromAnswers(bundle, a) : "";
+}
+
 function titleFromAnswers(motion: MotionDef, a: Answers): string {
+  const entity = bundleEntityName(motion, a);
+  if (entity) return entity.slice(0, 300);
   const title =
     a.fullName && a.opposingParty
       ? `${a.fullName} v. ${a.opposingParty}`
       : `${motion.name}${a.fullName ? ` — ${a.fullName}` : ""}`;
   return title.slice(0, 300);
+}
+
+function subjectFromAnswers(motion: MotionDef, a: Answers): string {
+  return (bundleEntityName(motion, a) || a.fullName || "").slice(0, 200);
 }
 
 function caseNumberFromAnswers(a: Answers): string | null {
@@ -462,7 +477,7 @@ export async function upsertDraft(
   const a = data.answers;
   const caption = {
     title: titleFromAnswers(motion, a),
-    subjectName: (a.fullName || "").slice(0, 200),
+    subjectName: subjectFromAnswers(motion, a),
     relation: (data.subject === "other" ? "other" : "self") as Relation,
     courtName: (a.courtName || "").slice(0, 200),
     county: (a.county || "").slice(0, 120),
@@ -558,6 +573,8 @@ export async function saveDocumentForUser(
   await ensureSchema();
   const { motion, answers: a, feeWaiver, relation } = args;
   const caseNumber = caseNumberFromAnswers(a);
+  const bundle = bundleForMotion(motion.id);
+  const entityName = bundle ? entityNameFromAnswers(bundle, a) : "";
 
   let caseId: string | null = null;
   if (args.caseId) {
@@ -573,12 +590,36 @@ export async function saveDocumentForUser(
        RETURNING id`,
       [
         args.draftId, userId, titleFromAnswers(motion, a),
-        (a.fullName || "").slice(0, 200), relation,
+        subjectFromAnswers(motion, a), relation,
         (a.courtName || "").slice(0, 200), (a.county || "").slice(0, 120),
         (a.state || "").slice(0, 120), caseNumber, DRAFT_STATUS,
       ],
     );
     if (rows[0]) caseId = rows[0].id;
+  }
+  if (!caseId && bundle && entityName) {
+    // Formation bundle: every bundle document for the same entity
+    // files onto the one case file named for that entity, so the
+    // case view can show the remaining documents to complete.
+    const found = await query<{ id: string }>(
+      `SELECT id FROM cases
+       WHERE user_id = $1 AND status <> $3
+         AND (lower(title) = lower($2) OR lower(subject_name) = lower($2))
+       ORDER BY created_at ASC LIMIT 1`,
+      [userId, entityName, DRAFT_STATUS],
+    );
+    caseId = found[0]?.id ?? null;
+    if (caseId) {
+      await query(
+        `UPDATE cases SET title = $3, subject_name = $4, state = $5,
+           updated_at = now()
+         WHERE id = $1 AND user_id = $2`,
+        [
+          caseId, userId, entityName.slice(0, 300),
+          entityName.slice(0, 200), (a.state || "").slice(0, 120),
+        ],
+      );
+    }
   }
   if (!caseId && caseNumber) {
     const found = await query<{ id: string }>(
@@ -591,7 +632,7 @@ export async function saveDocumentForUser(
   if (!caseId) {
     const created = await createCase(userId, {
       title: titleFromAnswers(motion, a),
-      subjectName: (a.fullName || "").slice(0, 200),
+      subjectName: subjectFromAnswers(motion, a),
       relation,
       courtName: (a.courtName || "").slice(0, 200),
       county: (a.county || "").slice(0, 120),
@@ -610,6 +651,60 @@ export async function saveDocumentForUser(
   );
   await query(`UPDATE cases SET updated_at = now() WHERE id = $1`, [caseId]);
   return caseId;
+}
+
+/** Merge answer fields into one saved document of the user's
+ *  case (the document Edit chatbot). Returns the document's
+ *  motion id, or null when it is not the user's. */
+export async function updateDocumentAnswers(
+  userId: string,
+  caseId: string,
+  docId: string,
+  patch: Record<string, string>,
+): Promise<string | null> {
+  await ensureSchema();
+  const rows = await query<{ motion_id: string; answers: Answers }>(
+    `SELECT motion_id, answers FROM documents
+     WHERE id = $1 AND case_id = $2 AND user_id = $3`,
+    [docId, caseId, userId],
+  );
+  if (!rows[0]) return null;
+  const answers = { ...(rows[0].answers || {}), ...patch };
+  await query(`UPDATE documents SET answers = $3 WHERE id = $1 AND user_id = $2`, [
+    docId, userId, JSON.stringify(answers),
+  ]);
+  await query(`UPDATE cases SET updated_at = now() WHERE id = $1`, [caseId]);
+  return rows[0].motion_id;
+}
+
+/** Merge answer fields into every saved document of the given
+ *  motions on one of the user's cases (case-file editing: the
+ *  disability file's provider list and release-form details live
+ *  in the SSA documents' answers, so an edit applies to all of
+ *  them and later stages inherit it). Returns how many documents
+ *  were updated. */
+export async function updateDocumentsAnswers(
+  userId: string,
+  caseId: string,
+  motionIds: string[],
+  patch: Record<string, string>,
+): Promise<number> {
+  await ensureSchema();
+  const rows = await query<{ id: string; answers: Answers }>(
+    `SELECT id, answers FROM documents
+     WHERE case_id = $1 AND user_id = $2 AND motion_id = ANY($3)`,
+    [caseId, userId, motionIds],
+  );
+  for (const row of rows) {
+    const answers = { ...(row.answers || {}), ...patch };
+    await query(`UPDATE documents SET answers = $3 WHERE id = $1 AND user_id = $2`, [
+      row.id, userId, JSON.stringify(answers),
+    ]);
+  }
+  if (rows.length) {
+    await query(`UPDATE cases SET updated_at = now() WHERE id = $1`, [caseId]);
+  }
+  return rows.length;
 }
 
 export async function getDocument(

@@ -12,16 +12,19 @@ import { Icon, CATEGORY_ICONS, type IconName } from './icons';
 import { FACT_ANSWER_KEYS, SEED_EXCLUDED_KEYS } from '@/lib/case-facts';
 import type { ProfileInfo } from '@/lib/profile';
 import { EMPTY_PROFILE, PROFILE_FIELDS, composeAddress } from '@/lib/profile';
+import ProfileFamily from './ProfileFamily';
 import SignaturePad from './SignaturePad';
 import HelpTip from './HelpTip';
 import DatePicker from './DatePicker';
 import DialPad from './DialPad';
+import ListAnswerInput from './ListAnswerInput';
 import { SpeechPlayer } from '@/lib/speech';
 import type { CourtRecord } from '@/lib/courts/index';
 import { isCriminalAdversarial, statePartyName } from '@/lib/state-party';
 import DefenseCheck from './DefenseCheck';
 import EmbeddedCheckoutBox from './EmbeddedCheckoutBox';
 import { looksCriminal } from '@/lib/defenses';
+import { bundleForMotion, bundleFromDocuments, seedAnswersForBundleDoc } from '@/lib/business-bundles';
 
 /** One AI suggestion on the review page: the user's own words, the
  *  suggested professional rewording (editable), and their choice. */
@@ -74,9 +77,9 @@ const SUBJECT_SEEDED_KEYS = ['fullName', 'address', 'phone', 'email', 'zip', 'st
 
 const IFP_FIELDS: MotionField[] = [
   { key: 'ifpHousehold', label: 'For the fee waiver: how many people are in your household, including dependents?', required: true },
-  { key: 'ifpIncome', label: 'List your income sources and monthly amounts.', required: true },
+  { key: 'ifpIncome', label: 'List your income sources and monthly amounts.', type: 'list', required: true },
   { key: 'ifpBenefits', label: 'Do you receive means-tested benefits (SNAP, SSI, TANF, Medicaid)? Which ones, or "none"?', required: true },
-  { key: 'ifpExpenses', label: 'What are your essential monthly expenses?', required: true },
+  { key: 'ifpExpenses', label: 'What are your essential monthly expenses?', type: 'list', required: true },
   { key: 'ifpAssets', label: 'What cash and bank balances do you have, approximately?', required: true },
 ];
 
@@ -87,6 +90,8 @@ export default function Interview() {
   const [stage, setStage] = useState<Stage>('boot');
   const afterModeRef = useRef<(() => void) | null>(null);
   const [input, setInput] = useState('');
+  const [listItems, setListItems] = useState<string[]>(['']);
+  const [editListItems, setEditListItems] = useState<string[]>(['']);
   const [motion, setMotion] = useState<MotionDef | null>(null);
   const [candidates, setCandidates] = useState<MotionDef[]>([]);
   /** The situation text, kept for the criminal defense check. */
@@ -127,6 +132,9 @@ export default function Interview() {
   const [subjectInfo, setSubjectInfo] = useState<SubjectInfo>({ ...EMPTY_PROFILE, email: '' });
   const [saveBack, setSaveBack] = useState(true);
   const [subjectSeeded, setSubjectSeeded] = useState(false);
+  const [guestPassword, setGuestPassword] = useState('');
+  const [guestBusy, setGuestBusy] = useState(false);
+  const [guestError, setGuestError] = useState<string | null>(null);
   // --- Chat-thread presentation state (display only) ---
   // Motion picking is a drill-down: categories first, then one
   // category's motions. The thread itself scrolls, so review and
@@ -145,6 +153,7 @@ export default function Interview() {
   // answer keys; the user accepts or declines each on a step screen
   // before the questions start. Guests never carry a case id.
   const caseIdRef = useRef<string | null>(null);
+  const bundleSeedRef = useRef<Answers>({});
   const caseSeededKeysRef = useRef<Set<string>>(new Set());
   const caseFactSourcesRef = useRef<Record<string, string>>({});
   const [caseFactRows, setCaseFactRows] = useState<
@@ -331,6 +340,9 @@ export default function Interview() {
             state: u.state || '',
             zip: u.zip || '',
             phone: u.phone || '',
+            dateOfBirth: u.dateOfBirth || '',
+            children: u.children || [],
+            significantOther: u.significantOther || { name: '', dateOfBirth: '', relationship: '' },
           });
           setAccountEmail(u.email || '');
           setAcct('user');
@@ -342,6 +354,16 @@ export default function Interview() {
           const did = resumeDraftIdRef.current;
           resumeDraftIdRef.current = null;
           if (did && (await tryResumeDraft(did))) return;
+          // Formation-bundle deep link: the case file already
+          // knows the entity name and formation state, so seed
+          // them and skip re-asking.
+          if (caseIdRef.current && preselectRef.current && (await tryLoadBundleSeed())) {
+            offerMode(() => {
+              say('bot', `Welcome back${u.fullName ? `, ${String(u.fullName).split(' ')[0]}` : ''}. I opened this document from your formation case file, so the entity name and state are already filled in. Is this document for you, or for someone else?`);
+              setStage('who');
+            });
+            return;
+          }
           // Court-mail deep link: when this interview runs against
           // one of the user's cases and a motion was picked, offer
           // the case's confirmed facts first (its own step screen).
@@ -532,7 +554,9 @@ export default function Interview() {
     const key = f ? `${stage}:${f.key}` : null;
     if (key !== fieldKeyRef.current) {
       fieldKeyRef.current = key;
-      setInput(f ? answers[f.key] || '' : '');
+      const existing = f ? answers[f.key] || '' : '';
+      setInput(existing);
+      setListItems(f?.type === 'list' ? (existing ? existing.split(/\r?\n/) : ['']) : ['']);
     }
   });
 
@@ -598,6 +622,59 @@ export default function Interview() {
     say('bot', 'Tell me about the person this motion is for. Their information goes on the document — the caption, the signature block, the fee waiver if one is added, and the filing steps at the end. It is used for this filing only: your account profile is not changed, and you remain the preparer.');
   }
 
+  /** Guest path: create the account from the subject
+   *  details just answered, then continue as signed in. */
+  async function createAccountFromSubject() {
+    const info = subjectInfo;
+    if (!info.fullName.trim() || !info.email.trim() || guestPassword.length < 8) return;
+    setGuestBusy(true);
+    setGuestError(null);
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: info.email.trim(),
+          password: guestPassword,
+          fullName: info.fullName,
+          street: info.street,
+          city: info.city,
+          state: info.state,
+          zip: info.zip,
+          phone: info.phone,
+          dateOfBirth: info.dateOfBirth,
+          children: info.children,
+          significantOther: info.significantOther,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.user) {
+        setGuestError(data.error || data.message || 'Your account could not be created. You can keep going as a guest.');
+        return;
+      }
+      setProfile({
+        fullName: data.user.fullName || '',
+        street: data.user.street || '',
+        city: data.user.city || '',
+        state: data.user.state || '',
+        zip: data.user.zip || '',
+        phone: data.user.phone || '',
+        dateOfBirth: data.user.dateOfBirth || '',
+        children: data.user.children || [],
+        significantOther: data.user.significantOther || { name: '', dateOfBirth: '', relationship: '' },
+      });
+      setAccountEmail(data.user.email || info.email.trim());
+      setAcct('user');
+      setSubject('self');
+      say('bot', 'Account created — your details are saved for next time. Continuing with your document.');
+      await applySubject();
+    } catch {
+      setGuestError('Your account could not be created. You can keep going as a guest.');
+    } finally {
+      setGuestBusy(false);
+    }
+  }
+
   async function applySubject() {
     const info = subjectInfo;
     if (!info.fullName.trim()) return;
@@ -605,14 +682,36 @@ export default function Interview() {
     // Seed the shared caption answers from the subject, so the PDF
     // caption, signature block, fee waiver and ZIP filing steps all
     // describe the SUBJECT — and the question queue skips these.
+    const kids = (info.children || []).filter((c) => c.name.trim());
+    const childSeeds: Record<string, string> = {};
+    if (kids.length) {
+      childSeeds[HAS_CHILDREN_KEY] = 'Yes';
+      childSeeds[CHILDREN_COUNT_KEY] = String(kids.length);
+      kids.forEach((c, i) => {
+        childSeeds[`child${i + 1}_childrenNames`] = c.name.trim();
+        if (c.dateOfBirth) childSeeds[`child${i + 1}_childrenDatesOfBirth`] = c.dateOfBirth;
+        childSeeds[`child${i + 1}_children`] = c.dateOfBirth ? `${c.name.trim()}, born ${c.dateOfBirth}` : c.name.trim();
+      });
+      childSeeds.childName = kids[0].name.trim();
+      if (kids[0].dateOfBirth) childSeeds.childDateOfBirth = kids[0].dateOfBirth;
+    }
     setAnswers((a) => ({
       ...a,
+      ...(info.dateOfBirth ? { dateOfBirth: info.dateOfBirth } : {}),
+      ...childSeeds,
+      ...(preselectRef.current?.category === 'Family' && info.significantOther?.name?.trim()
+        ? { opposingParty: info.significantOther.name.trim() }
+        : {}),
       fullName: info.fullName.trim(),
       address: composeAddress(info),
       phone: info.phone.trim(),
       email: info.email.trim(),
       state: info.state.trim(),
       zip: info.zip.trim(),
+      // Formation-bundle seeds win over profile state: the filing
+      // state is where the entity is formed, not where the filer
+      // lives.
+      ...bundleSeedRef.current,
       // A preselected criminal motion: the State is the other
       // side, derived from the subject's state — never asked.
       ...(preselectRef.current && isCriminalAdversarial(preselectRef.current) && info.state.trim()
@@ -624,9 +723,12 @@ export default function Interview() {
     // (default on). Corrections always apply to this filing; they
     // are written back to the profile only when the box is checked.
     if (subject === 'self' && profile) {
-      const changed = PROFILE_FIELDS.some(
-        (f) => (info[f.key] || '').trim() !== (profile[f.key] || '').trim(),
-      );
+      const changed =
+        PROFILE_FIELDS.some(
+          (f) => (info[f.key] || '').trim() !== (profile[f.key] || '').trim(),
+        ) ||
+        JSON.stringify(info.children || []) !== JSON.stringify(profile.children || []) ||
+        JSON.stringify(info.significantOther || {}) !== JSON.stringify(profile.significantOther || {});
       if (changed && saveBack) {
         try {
           const res = await fetch('/api/me', {
@@ -639,6 +741,9 @@ export default function Interview() {
               state: info.state,
               zip: info.zip,
               phone: info.phone,
+              dateOfBirth: info.dateOfBirth,
+              children: info.children,
+              significantOther: info.significantOther,
             }),
           });
           if (res.ok) {
@@ -651,6 +756,9 @@ export default function Interview() {
                 state: data.user.state || '',
                 zip: data.user.zip || '',
                 phone: data.user.phone || '',
+                dateOfBirth: data.user.dateOfBirth || '',
+                children: data.user.children || [],
+                significantOther: data.user.significantOther || { name: '', dateOfBirth: '', relationship: '' },
               });
             }
             say('bot', 'Saved — your profile now carries those corrections for next time.');
@@ -794,6 +902,34 @@ export default function Interview() {
     }
     // A fully answered draft still stops at review before signing.
     enterReview();
+  }
+
+  /** Seed a formation-bundle document from its case file: entity
+   *  name, formation state, and same-key answers from the bundle
+   *  documents already completed. Seeded keys join the seeded set
+   *  so chooseMotion never re-asks them. */
+  async function tryLoadBundleSeed(): Promise<boolean> {
+    const cid = caseIdRef.current;
+    const m = preselectRef.current;
+    if (!cid || !m) return false;
+    const bundle = bundleForMotion(m.id);
+    if (!bundle) return false;
+    try {
+      const res = await fetch(`/api/cases/${encodeURIComponent(cid)}`);
+      if (!res.ok) return false;
+      const data = await res.json().catch(() => null);
+      const docs = data?.case?.documents || [];
+      const info = bundleFromDocuments(docs, data?.case?.title || '', data?.case?.state || '');
+      if (!info || info.bundle.id !== bundle.id) return false;
+      const seed = seedAnswersForBundleDoc(bundle, m.id, docs, data?.case?.state || '');
+      if (!Object.keys(seed).length) return false;
+      bundleSeedRef.current = seed;
+      for (const key of Object.keys(seed)) caseSeededKeysRef.current.add(key);
+      setAnswers((a) => ({ ...seed, ...a }));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** Fetch the case's confirmed-facts bag and work out which of
@@ -1968,9 +2104,23 @@ export default function Interview() {
 
   /** One submit path for typing, badges-adjacent input, and the
    *  microphone's final transcript alike. */
+  function setListAnswer(items: string[]) {
+    setListItems(items.length ? items : ['']);
+    setInput(items.map((s) => s.trim()).filter(Boolean).join('\n'));
+  }
+
   function submitInput(override?: string) {
     if (stage === 'situation') return submitSituation(override ?? input);
     if (stage === 'fields' || stage === 'feew-fields') {
+      const f = queue[qIdx];
+      // A spoken answer on a list question adds one item and
+      // stays on the question; Next submits the whole list.
+      if (override && f?.type === 'list') {
+        const spoken = override.trim();
+        if (!spoken) return;
+        setListAnswer([...listItems.map((s) => s.trim()).filter(Boolean), spoken, '']);
+        return;
+      }
       const v = (override ?? input).trim();
       if (!v) return;
       setInput('');
@@ -2240,7 +2390,7 @@ export default function Interview() {
   // then the fee-waiver questions when one was added.
   const reviewPairs = (() => {
     const seen = new Set<string>();
-    const out: { key: string; label: string; value: string }[] = [];
+    const out: { key: string; label: string; value: string; type?: MotionField['type'] }[] = [];
     // The motion half comes from the expanded fields queue, not the
     // raw motion fields: that is where the gate questions and the
     // per-child questions live. Seeded subject fields are not in
@@ -2254,7 +2404,7 @@ export default function Interview() {
       if (seen.has(f.key)) continue;
       seen.add(f.key);
       const v = (answers[f.key] || '').trim();
-      if (v) out.push({ key: f.key, label: f.label, value: v });
+      if (v) out.push({ key: f.key, label: f.label, value: v, type: f.type });
     }
     return out;
   })();
@@ -2507,7 +2657,7 @@ export default function Interview() {
     for (const f of motion?.fields || []) {
       if (seen.has(f.key) || sharedKeys.has(f.key)) continue;
       seen.add(f.key);
-      if (f.type === 'select' || f.type === 'date' || f.type === 'phone') continue;
+      if (f.type === 'select' || f.type === 'date' || f.type === 'phone' || f.type === 'list') continue;
       const v = (answers[f.key] || '').trim();
       if (!v) continue;
       const words = v.split(/\s+/).length;
@@ -2590,8 +2740,10 @@ export default function Interview() {
           }}
         />
       )}
-      <div className={`wizfield${currentField?.type === 'textarea' || stage === 'situation' ? ' tall' : ''}`}>
-        {currentField?.type === 'textarea' || stage === 'situation' ? (
+      <div className={`wizfield${currentField?.type === 'textarea' || stage === 'situation' ? ' tall' : ''}${currentField?.type === 'list' ? ' list' : ''}`}>
+        {currentField?.type === 'list' ? (
+          <ListAnswerInput items={listItems} onChange={setListAnswer} ariaLabel="Your answer" />
+        ) : currentField?.type === 'textarea' || stage === 'situation' ? (
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -2947,6 +3099,7 @@ export default function Interview() {
                     <label htmlFor={`subj-${f.key}`}>{f.label}</label>
                     <input
                       id={`subj-${f.key}`}
+                      type={f.type || 'text'}
                       value={subjectInfo[f.key]}
                       autoComplete={f.autoComplete}
                       onChange={(e) => setSubjectInfo((s) => ({ ...s, [f.key]: e.target.value }))}
@@ -2964,6 +3117,11 @@ export default function Interview() {
                   />
                 </div>
               </div>
+              <ProfileFamily
+                value={subjectInfo}
+                onChange={(p) => setSubjectInfo((s) => ({ ...s, ...p }))}
+                idPrefix="subj"
+              />
               {subject === 'self' ? (
                 <label className="checkrow">
                   <input
@@ -2974,6 +3132,29 @@ export default function Interview() {
                   Save any changes to my profile
                 </label>
               ) : null}
+              {acct === 'guest' && (
+                <div className="field full">
+                  <label htmlFor="subj-password">Create an account with these details — set a password</label>
+                  <input
+                    id="subj-password"
+                    type="password"
+                    value={guestPassword}
+                    autoComplete="new-password"
+                    placeholder="At least 8 characters"
+                    onChange={(e) => setGuestPassword(e.target.value)}
+                  />
+                  <p className="fineprint">Your answers above become your saved profile, so future documents start filled in. Or skip this and continue as a guest.</p>
+                  {guestError && <p className="error">{guestError}</p>}
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={guestBusy || !subjectInfo.fullName.trim() || !subjectInfo.email.trim() || guestPassword.length < 8}
+                    onClick={createAccountFromSubject}
+                  >
+                    {guestBusy ? 'Creating…' : 'Create my account and continue'}
+                  </button>
+                </div>
+              )}
               <button className="btn primary big" disabled={!subjectInfo.fullName.trim()} onClick={applySubject}>
                 Use this information
               </button>
@@ -3074,7 +3255,7 @@ export default function Interview() {
                           <button
                             type="button"
                             className="linkbtn"
-                            onClick={() => { setEditKey(p.key); setEditVal(p.value); }}
+                            onClick={() => { setEditKey(p.key); setEditVal(p.value); setEditListItems(p.value ? p.value.split(/\r?\n/) : ['']); }}
                           >
                             Edit
                           </button>
@@ -3082,13 +3263,24 @@ export default function Interview() {
                       </div>
                       {editKey === p.key ? (
                         <div className="reviewedit">
-                          <textarea
-                            value={editVal}
-                            rows={Math.min(8, Math.max(2, Math.ceil(editVal.length / 60)))}
-                            aria-label={p.label}
-                            autoFocus
-                            onChange={(e) => setEditVal(e.target.value)}
-                          />
+                          {p.type === 'list' ? (
+                            <ListAnswerInput
+                              items={editListItems}
+                              ariaLabel={p.label}
+                              onChange={(items) => {
+                                setEditListItems(items);
+                                setEditVal(items.map((s) => s.trim()).filter(Boolean).join('\n'));
+                              }}
+                            />
+                          ) : (
+                            <textarea
+                              value={editVal}
+                              rows={Math.min(8, Math.max(2, Math.ceil(editVal.length / 60)))}
+                              aria-label={p.label}
+                              autoFocus
+                              onChange={(e) => setEditVal(e.target.value)}
+                            />
+                          )}
                           <div className="choices">
                             <button type="button" className="btn primary small" onClick={saveEdit} disabled={!editVal.trim()}>
                               Save
@@ -3196,13 +3388,29 @@ export default function Interview() {
 
           {stage === 'done' && filing && (
             <div className="chatcard">
-              {savedCaseId && (
-                <p className="savednote">
-                  Saved to your dashboard —{' '}
-                  <Link href={`/dashboard/cases/${savedCaseId}`}>view the case</Link>, where its
-                  deadlines, documents, and hearing details now live.
-                </p>
-              )}
+              {savedCaseId && (() => {
+                const bundle = motion ? bundleForMotion(motion.id) : null;
+                const entity = answers.llcName || answers.corpName || answers.entityName || '';
+                return bundle ? (
+                  <p className="savednote">
+                    Your {entity || bundle.label} case file is ready —{' '}
+                    <Link href={`/my-documents/cases/${savedCaseId}`}>open the case file</Link> to
+                    complete the remaining formation documents and follow the filing steps.
+                  </p>
+                ) : motion?.docKind === 'ssa' ? (
+                  <p className="savednote">
+                    Your disability case file is ready —{' '}
+                    <Link href={`/my-documents/cases/${savedCaseId}`}>open the case file</Link> to
+                    send medical-records requests and follow the Social Security steps.
+                  </p>
+                ) : (
+                  <p className="savednote">
+                    Saved to your dashboard —{' '}
+                    <Link href={member ? `/dashboard/cases/${savedCaseId}` : '/my-documents'}>view the case</Link>, where its
+                    deadlines, documents, and hearing details now live.
+                  </p>
+                );
+              })()}
               <h4>{filing.heading}</h4>
               {filing.approximate && (
                 <p className="warn">

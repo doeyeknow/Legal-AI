@@ -71,13 +71,18 @@ export async function POST(req: NextRequest) {
   // Unconfirmed facts are never in the bag — see lib/inbox.ts.
   let caseFactsBag: Answers | undefined;
   let ownedCaseId: string | null = null;
-  if (user && member && !body.sessionId && typeof body.caseId === 'string' && body.caseId) {
+  if (user && typeof body.caseId === 'string' && body.caseId) {
     try {
       const lite = await getOwnedCaseLite(user.id, body.caseId);
       if (lite) {
         ownedCaseId = lite.id;
-        const { facts } = await getCaseFacts(user.id, lite.id);
-        if (Object.keys(facts).length) caseFactsBag = facts;
+        // Confirmed court-mail facts underlay member interviews
+        // only; the owned-case attach itself also serves paid
+        // bundle documents filed onto an existing case file.
+        if (member && !body.sessionId) {
+          const { facts } = await getCaseFacts(user.id, lite.id);
+          if (Object.keys(facts).length) caseFactsBag = facts;
+        }
       }
     } catch {
       caseFactsBag = undefined;
@@ -95,12 +100,13 @@ export async function POST(req: NextRequest) {
   });
 
   // Dashboard save: a signed-in user's finished document is filed to
-  // their case (created or attached by case number). Best-effort —
-  // a failed save never blocks the download they paid for; guests
-  // skip this entirely and their flow is unchanged.
+  // their case (created or attached by case number or formation
+  // bundle) once access is verified above — membership, payment,
+  // coupon, or local dev. Best-effort — a failed save never blocks
+  // the download they paid for; guests skip this entirely.
   let savedCaseId: string | null = null;
   try {
-    if (user && member) {
+    if (user) {
       savedCaseId = await saveDocumentForUser(user.id, {
         motion,
         answers,

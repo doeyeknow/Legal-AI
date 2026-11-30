@@ -38,9 +38,29 @@ interface UserRow {
   state: string;
   zip: string;
   phone: string;
+  date_of_birth?: string;
+  children?: unknown;
+  significant_other?: unknown;
 }
 
-const USER_COLS = "id, email, full_name, street, city, state, zip, phone";
+const USER_COLS = "id, email, full_name, street, city, state, zip, phone, date_of_birth, children, significant_other";
+
+function cleanChildren(v: unknown): ProfileInfo["children"] {
+  if (!Array.isArray(v)) return [];
+  return v.slice(0, 10).map((c) => {
+    const o = (c ?? {}) as Record<string, unknown>;
+    return {
+      name: typeof o.name === "string" ? o.name.trim().slice(0, 120) : "",
+      dateOfBirth: typeof o.dateOfBirth === "string" ? o.dateOfBirth.trim().slice(0, 20) : "",
+    };
+  }).filter((c) => c.name || c.dateOfBirth);
+}
+
+function cleanSignificantOther(v: unknown): ProfileInfo["significantOther"] {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const pick = (k: string) => (typeof o[k] === "string" ? (o[k] as string).trim().slice(0, 120) : "");
+  return { name: pick("name"), dateOfBirth: pick("dateOfBirth"), relationship: pick("relationship") };
+}
 
 export function rowToUser(r: UserRow): AccountUser {
   return {
@@ -52,6 +72,9 @@ export function rowToUser(r: UserRow): AccountUser {
     state: r.state || "",
     zip: r.zip || "",
     phone: r.phone || "",
+    dateOfBirth: r.date_of_birth || "",
+    children: cleanChildren(r.children),
+    significantOther: cleanSignificantOther(r.significant_other),
   };
 }
 
@@ -69,13 +92,16 @@ export function cleanProfile(input: unknown): ProfileInfo {
     state: pick("state"),
     zip: pick("zip"),
     phone: pick("phone"),
+    dateOfBirth: pick("dateOfBirth"),
+    children: cleanChildren(src.children),
+    significantOther: cleanSignificantOther(src.significantOther),
   };
 }
 
 export function profileOrEmpty(u: AccountUser | null): ProfileInfo {
   if (!u) return { ...EMPTY_PROFILE };
-  const { fullName, street, city, state, zip, phone } = u;
-  return { fullName, street, city, state, zip, phone };
+  const { fullName, street, city, state, zip, phone, dateOfBirth, children, significantOther } = u;
+  return { fullName, street, city, state, zip, phone, dateOfBirth: dateOfBirth || "", children: children || [], significantOther: significantOther || { name: "", dateOfBirth: "", relationship: "" } };
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -141,7 +167,7 @@ export async function getSessionUserFromToken(token?: string): Promise<AccountUs
   try {
     await ensureSchema();
     const rows = await query<UserRow>(
-      `SELECT u.id, u.email, u.full_name, u.street, u.city, u.state, u.zip, u.phone
+      `SELECT u.id, u.email, u.full_name, u.street, u.city, u.state, u.zip, u.phone, u.date_of_birth, u.children, u.significant_other
        FROM legal_sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = $1 AND s.expires_at > now()`,
@@ -163,10 +189,11 @@ export async function updateUserProfile(
   const rows = await query<UserRow>(
     `UPDATE users
      SET full_name = $2, street = $3, city = $4, state = $5, zip = $6,
-         phone = $7, updated_at = now()
+         phone = $7, date_of_birth = $8, children = $9::jsonb,
+         significant_other = $10::jsonb, updated_at = now()
      WHERE id = $1
      RETURNING ${USER_COLS}`,
-    [userId, p.fullName, p.street, p.city, p.state, p.zip, p.phone],
+    [userId, p.fullName, p.street, p.city, p.state, p.zip, p.phone, p.dateOfBirth || "", JSON.stringify(p.children || []), JSON.stringify(p.significantOther || {})],
   );
   return rows[0] ? rowToUser(rows[0]) : null;
 }

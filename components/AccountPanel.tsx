@@ -6,6 +6,7 @@ import Modal from './Modal';
 import InboxAddressCard from './InboxAddress';
 import EmailPushToggle from './EmailPushToggle';
 import { EMPTY_PROFILE, PROFILE_FIELDS, type ProfileInfo } from '@/lib/profile';
+import ProfileFamily from './ProfileFamily';
 
 interface MeUser extends ProfileInfo {
   id: string;
@@ -22,6 +23,9 @@ function profileOf(u: MeUser): ProfileInfo {
     state: u.state || '',
     zip: u.zip || '',
     phone: u.phone || '',
+    dateOfBirth: u.dateOfBirth || '',
+    children: u.children || [],
+    significantOther: u.significantOther || { name: '', dateOfBirth: '', relationship: '' },
   };
 }
 
@@ -41,12 +45,71 @@ function ProfileInputs({
           <label htmlFor={`${idPrefix}-${f.key}`}>{f.label}</label>
           <input
             id={`${idPrefix}-${f.key}`}
+            type={f.type || 'text'}
             value={value[f.key]}
             autoComplete={f.autoComplete}
             onChange={(e) => onChange({ ...value, [f.key]: e.target.value })}
           />
         </div>
       ))}
+    </div>
+  );
+}
+
+
+const SIGNUP_STEPS = PROFILE_FIELDS.length + 1;
+
+/** Signup asks one question at a time: each profile
+ *  field, then children, then a significant other, and
+ *  finally the email and password that create the
+ *  account. Every answer is optional except the account
+ *  email and password. */
+function SignupWizard({
+  form, setForm, email, setEmail, password, setPassword, step, setStep,
+}: {
+  form: ProfileInfo;
+  setForm: (p: ProfileInfo) => void;
+  email: string;
+  setEmail: (v: string) => void;
+  password: string;
+  setPassword: (v: string) => void;
+  step: number;
+  setStep: (n: number) => void;
+}) {
+  const total = SIGNUP_STEPS + 1;
+  const field = PROFILE_FIELDS[step];
+  return (
+    <div>
+      <p className="fineprint">Question {Math.min(step + 1, total)} of {total} — one at a time. Skip anything you like; it only fills your documents in faster.</p>
+      {field ? (
+        <div className="field full">
+          <label htmlFor={`signup-${field.key}`}>{field.label}</label>
+          <input
+            id={`signup-${field.key}`}
+            type={field.type || 'text'}
+            value={form[field.key]}
+            autoComplete={field.autoComplete}
+            onChange={(e) => setForm({ ...form, [field.key]: e.target.value })}
+          />
+        </div>
+      ) : step === PROFILE_FIELDS.length ? (
+        <ProfileFamily value={form} onChange={setForm} idPrefix="signup" />
+      ) : (
+        <div className="formgrid">
+          <div className="field full">
+            <label htmlFor="signup-email">Email address</label>
+            <input id="signup-email" type="email" value={email} autoComplete="email" onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div className="field full">
+            <label htmlFor="signup-password">Password (at least 8 characters)</label>
+            <input id="signup-password" type="password" value={password} autoComplete="new-password" onChange={(e) => setPassword(e.target.value)} />
+          </div>
+        </div>
+      )}
+      <div className="choices">
+        {step > 0 && <button type="button" className="btn ghost" onClick={() => setStep(step - 1)}>Back</button>}
+        {step < SIGNUP_STEPS && <button type="button" className="btn primary" onClick={() => setStep(step + 1)}>Next</button>}
+      </div>
     </div>
   );
 }
@@ -62,6 +125,7 @@ export default function AccountPanel({ membershipLink }: { membershipLink?: stri
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [signupStep, setSignupStep] = useState(0);
   const [member, setMember] = useState(false);
 
   async function load() {
@@ -212,6 +276,7 @@ export default function AccountPanel({ membershipLink }: { membershipLink?: stri
         {editing && (
           <Modal title="Edit your information" onClose={() => setEditing(false)}>
             <ProfileInputs value={form} onChange={setForm} idPrefix="profile" />
+            <ProfileFamily value={form} onChange={setForm} idPrefix="profile" />
             {error && <p className="error">{error}</p>}
             <div className="choices">
               <button className="btn primary" disabled={busy} onClick={saveProfile}>
@@ -232,74 +297,38 @@ export default function AccountPanel({ membershipLink }: { membershipLink?: stri
   return (
     <div className="acctcard">
       <div className="accttabs">
-        <button
-          className={`btn ${tab === 'in' ? 'primary' : 'ghost'}`}
-          onClick={() => {
-            setTab('in');
-            setError(null);
-          }}
-        >
+        <button className={`btn ${tab === 'in' ? 'primary' : 'ghost'}`} onClick={() => { setTab('in'); setError(null); }}>
           Sign in
         </button>
-        <button
-          className={`btn ${tab === 'up' ? 'primary' : 'ghost'}`}
-          onClick={() => {
-            setTab('up');
-            setError(null);
-          }}
-        >
+        <button className={`btn ${tab === 'up' ? 'primary' : 'ghost'}`} onClick={() => { setTab('up'); setError(null); setSignupStep(0); }}>
           Create account
         </button>
       </div>
-
-      <div className="formgrid">
-        <div className="field full">
-          <label htmlFor="auth-email">Email address</label>
-          <input
-            id="auth-email"
-            type="email"
-            value={email}
-            autoComplete="email"
-            onChange={(e) => setEmail(e.target.value)}
-          />
+      {tab === 'in' ? (
+        <div className="formgrid">
+          <div className="field full">
+            <label htmlFor="auth-email">Email address</label>
+            <input id="auth-email" type="email" value={email} autoComplete="email" onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div className="field full">
+            <label htmlFor="auth-password">Password</label>
+            <input id="auth-password" type="password" value={password} autoComplete="current-password" onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') submitAuth('/api/auth/login', false); }} />
+          </div>
         </div>
-        <div className="field full">
-          <label htmlFor="auth-password">Password{tab === 'up' ? ' (at least 8 characters)' : ''}</label>
-          <input
-            id="auth-password"
-            type="password"
-            value={password}
-            autoComplete={tab === 'up' ? 'new-password' : 'current-password'}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                submitAuth(tab === 'up' ? '/api/auth/register' : '/api/auth/login', tab === 'up');
-              }
-            }}
-          />
-        </div>
-      </div>
-
-      {tab === 'up' && (
-        <>
-          <p className="fineprint">
-            Your basic information — optional now, and you can add or change it any time. It is
-            what fills out the caption and signature block of your documents.
-          </p>
-          <ProfileInputs value={form} onChange={setForm} idPrefix="signup" />
-        </>
+      ) : (
+        <SignupWizard form={form} setForm={setForm} email={email} setEmail={setEmail} password={password} setPassword={setPassword} step={signupStep} setStep={setSignupStep} />
       )}
-
       {error && <p className="error">{error}</p>}
-      <button
-        className="btn primary big"
-        disabled={busy || !email || !password}
-        onClick={() =>
-          submitAuth(tab === 'up' ? '/api/auth/register' : '/api/auth/login', tab === 'up')
-        }
-      >
-        {tab === 'up' ? 'Create my account' : 'Sign in'}
-      </button>
+      {tab === 'in' && (
+        <button className="btn primary big" disabled={busy || !email || !password} onClick={() => submitAuth('/api/auth/login', false)}>
+          Sign in
+        </button>
+      )}
+      {tab === 'up' && signupStep >= SIGNUP_STEPS && (
+        <button className="btn primary big" disabled={busy || !email || password.length < 8} onClick={() => submitAuth('/api/auth/register', true)}>
+          Create my account
+        </button>
+      )}
     </div>
   );
 }

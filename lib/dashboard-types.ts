@@ -16,6 +16,9 @@ export interface CaseSummary {
   /** For a draft case (status 'Draft'): the motion whose interview
    *  is in progress, so the dashboard can name it. Null otherwise. */
   draftMotionId: string | null;
+  /** The newest saved document's motion id — its unique
+   *  icon marks the case folder. Null with no documents. */
+  latestMotionId: string | null;
   createdAt: string;
   updatedAt: string;
   documentCount: number;

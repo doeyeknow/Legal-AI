@@ -4,13 +4,14 @@ import { Icon, type IconName } from '@/components/icons';
 import HelpTip from '@/components/HelpTip';
 import JsonLd from '@/components/JsonLd';
 import HomeWalkthrough from '@/components/HomeWalkthrough';
+import HeroSlides from '@/components/HeroSlides';
 import MembershipPlans from '@/components/MembershipPlans';
-import { ALL_MOTIONS } from '@/lib/motions/data';
+import { ALL_MOTIONS, CATEGORIES } from '@/lib/motions/data';
 import type { Metadata } from 'next';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: { absolute: `${SITE_NAME}.org — Court motion PDFs for $5, with filing instructions` },
+  title: { absolute: `${SITE_NAME}.org — Court motions, wills & business documents for $5` },
   description: SITE_DESCRIPTION,
   alternates: { canonical: '/' },
 };
@@ -45,7 +46,16 @@ const HOME_LD = {
         '@type': 'Offer',
         price: '5.00',
         priceCurrency: 'USD',
-        description: 'One motion PDF with filing instructions. The interview is free.',
+        description: 'One document PDF with next-step instructions. The interview is free.',
+      },
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog',
+        name: 'Document categories',
+        itemListElement: CATEGORIES.map((c) => ({
+          '@type': 'OfferCatalog',
+          name: c,
+          url: `${SITE_URL}/library`,
+        })),
       },
       publisher: { '@id': `${SITE_URL}/#org` },
     },
@@ -57,8 +67,8 @@ const HOME_LD = {
 // showcase: an interactive walkthrough, the feature set, pricing,
 // and the honest fine print.
 const QUICK: { href: string; icon: IconName; label: string; sub: string }[] = [
-  { href: '/library', icon: 'book', label: 'Motion library', sub: 'Browse all motions' },
-  { href: '/dashboard', icon: 'folder', label: 'My cases', sub: 'Member dashboard' },
+  { href: '/library', icon: 'book', label: 'Document library', sub: 'Browse all documents' },
+  { href: '/dashboard', icon: 'folder', label: 'My cases', sub: 'Case manager' },
   { href: '/dashboard/practice', icon: 'target', label: 'Hearing practice', sub: 'Member tool' },
   { href: '/account', icon: 'person', label: 'Account', sub: 'Saved information' },
 ];
@@ -70,34 +80,35 @@ const GROUPS: { kicker: string; title: string; features: Feature[] }[] = [
     kicker: 'Prepare',
     title: 'Get the right document, written well',
     features: [
-      { icon: 'book', title: `${ALL_MOTIONS.length} document templates`, body: 'Court motions — continuances, custody and support changes, eviction stays, appeals — plus wills, disability applications and appeals, and LLC and nonprofit formation papers.', href: '/library' },
-      { icon: 'chat', title: 'A plain-English interview', body: 'Describe your situation and get matched to the right motion. Then answer one question per page, by typing or by voice.' },
-      { icon: 'sparkle', title: 'AI polish, your choice', body: 'Have your statements rewritten to sound professional. Compare each one with yours and keep what you like.' },
-      { icon: 'wallet', title: 'Free fee waiver form', body: 'Can\u2019t afford court fees? The interview can add a fee waiver request to your filing at no charge.' },
-      { icon: 'pencil', title: 'Review and e-sign', body: 'Edit any answer from the review page, sign with your finger or mouse, and download a filing-ready PDF.' },
-      { icon: 'person', title: 'Your details, saved', body: 'Save your name, address, and contact details once, and every new document starts already filled in.', href: '/account' },
+      { icon: 'book', title: `${ALL_MOTIONS.length} document templates`, body: `Court motions — continuances, custody and support changes, eviction stays, appeals — plus wills and estate basics, starting a business or nonprofit, contracts, consumer letters, property and vehicle documents, disability appeals, licensing packets, and copyright/patent preparation across ${CATEGORIES.length} categories.`, href: '/library' },
+      { icon: 'chat', title: 'A plain-English interview', body: 'Describe your need, get matched, answer one question at a time — typing or voice.' },
+      { icon: 'sparkle', title: 'AI polish, your choice', body: 'Optional rewrite to sound professional. Keep yours or take the polish.' },
+      { icon: 'wallet', title: 'Free fee waiver form', body: 'Add a court fee waiver request to your filing at no charge.' },
+      { icon: 'pencil', title: 'Review and e-sign', body: 'Edit any answer, sign on screen, download a filing-ready PDF.' },
+      { icon: 'person', title: 'Your details, saved', body: 'Save your details once; new documents start filled in.', href: '/account' },
     ],
   },
   {
-    kicker: 'Organize',
+    kicker: 'Case manager',
     title: 'Your whole case, in one place',
     features: [
-      { icon: 'folder', title: 'Case dashboard', body: 'Every case gets its own page with documents, deadlines, letters, and the hearing date. Swipe in from the left to open the menu.', href: '/dashboard' },
-      { icon: 'list', title: 'Case timeline', body: 'Filings, court mail, deadlines, and hearings appear in date order automatically. Add your own events, filter, search, and print.' },
-      { icon: 'eye', title: 'Instant document preview', body: 'Open any document in a popup to read it, page through it, print it, or download it, without leaving the case.' },
-      { icon: 'mail', title: 'Court mail inbox', body: 'A private address for court email, with an unread badge, reply, archive, star, print, and search. Dates are pulled out for your case.', href: '/dashboard/inbox' },
-      { icon: 'calendar', title: 'Deadlines & calendar', body: 'Response deadlines and hearings on a month calendar, with optional notifications when new court mail arrives.', href: '/dashboard/calendar' },
-      { icon: 'files', title: 'Evidence locker', body: 'All of your generated documents across every case, ready to preview, print, share, or download.', href: '/dashboard/evidence' },
+      { icon: 'folder', title: 'Case manager', body: 'Documents, next steps, and deadlines for every matter in one file.', href: '/dashboard' },
+      { icon: 'files', title: 'Business & disability case files', body: 'Formation bundles with state steps, and SSA files that track deadlines and records requests.' },
+      { icon: 'list', title: 'Case timeline', body: 'Filings, mail, deadlines, and hearings in date order.' },
+      { icon: 'eye', title: 'Instant document preview', body: 'Read, print, or download any document without leaving the case.' },
+      { icon: 'mail', title: 'Court mail inbox', body: 'A private court-email address with search, stars, and replies.', href: '/dashboard/inbox' },
+      { icon: 'calendar', title: 'Deadlines & calendar', body: 'Hearings and deadlines on a month calendar, with new-mail alerts.', href: '/dashboard/calendar' },
+      { icon: 'files', title: 'Evidence locker', body: 'Every generated document across your cases, ready to share.', href: '/dashboard/evidence' },
     ],
   },
   {
     kicker: 'Get ready',
     title: 'Walk into court prepared',
     features: [
-      { icon: 'target', title: 'Hearing practice', body: 'Rehearse the questions a judge is likely to ask about your motion, with coaching after each answer and optional voice.', href: '/dashboard/practice' },
-      { icon: 'headphones', title: 'Hearing companion', body: 'A live transcript with quiet suggestion cards during a hearing, only where the court allows it.', href: '/dashboard/hearing-live' },
-      { icon: 'search', title: 'Warrant & case lookup', body: 'The official way to check for a warrant or find a court case, state by state, with what each result actually means.', href: '/dashboard/warrants' },
-      { icon: 'gavel', title: 'Charge library', body: 'Forty common charges in plain English: what each means, what has to be proven, and the typical range.', href: '/dashboard/charges' },
+      { icon: 'target', title: 'Hearing practice', body: 'Rehearse likely judge questions with coaching after each answer.', href: '/dashboard/practice' },
+      { icon: 'headphones', title: 'Hearing companion', body: 'Live transcript and quiet suggestions, where the court allows it.', href: '/dashboard/hearing-live' },
+      { icon: 'search', title: 'Warrant & case lookup', body: 'The official way to check a warrant or case, state by state.', href: '/dashboard/warrants' },
+      { icon: 'gavel', title: 'Charge library', body: 'Forty common charges in plain English: meaning, proof, range.', href: '/dashboard/charges' },
     ],
   },
 ];
@@ -107,25 +118,39 @@ export default function Home() {
     <div className="homepage">
       <JsonLd data={HOME_LD} />
       <section className="hero-card homehero">
+        <HeroSlides />
         <p className="eyebrow">Legal document preparation</p>
-        <h1>Prepare your court motion. Download it for $5.</h1>
-        <p className="lede">
-          Answer plain-English questions, one at a time, and get a filing-ready court document —
-          now also wills, disability applications and appeals, and LLC and nonprofit formation papers.
-          Filing instructions are included. Membership adds the case dashboard, all tools, and unlimited document downloads.
+        <h1>The legal document you need, done in minutes.</h1>
+        <p className="herosub">
+          Answer plain-English questions. Get a ready-to-use PDF with next steps.
         </p>
         <div className="herobtns">
-          <Link className="btn primary big" href="/interview">Get Started</Link>
-          <a className="btn ghost big" href="#pricing">See pricing and plans</a>
+          <Link className="btn primary big" href="/interview">Start free</Link>
+          <Link className="btn ghost big" href="/library">Browse documents</Link>
         </div>
-        <p className="price">
-          Free interview · <s className="price-reference">$10</s> <strong>$5</strong> per PDF · included with membership
+        <p className="heroprice">
+          Free interview · <strong>$5</strong> per PDF · free with membership
         </p>
+        <div className="herotiles" aria-label="Popular document types">
+          {[
+            { href: '/library/general-civil', icon: 'gavel' as IconName, label: 'Court motions' },
+            { href: '/library/wills-and-estate', icon: 'scroll' as IconName, label: 'Wills & estate' },
+            { href: '/library/business-and-nonprofit', icon: 'briefcase' as IconName, label: 'Start a business' },
+            { href: '/library/disability-ssa', icon: 'medical' as IconName, label: 'Disability Case Management' },
+            { href: '/library/consumer-letters', icon: 'mail' as IconName, label: 'Consumer letters' },
+            { href: '/library/intellectual-property', icon: 'copyright' as IconName, label: 'Copyright & patents' },
+          ].map((t) => (
+            <Link key={t.href} href={t.href} className="herotile" data-ripple>
+              <Icon name={t.icon} size={20} />
+              <span>{t.label}</span>
+            </Link>
+          ))}
+        </div>
         <p className="homerow">
           <HelpTip title="How this works">
-            Describe your situation in plain words. We match it to the right motion, ask its
-            questions one at a time, and prepare your filing-ready PDF — no retainer, no
-            hourly bill. The interview is free. When you’re ready, pay $5 for the PDF and filing instructions or download them with your membership.
+            Describe what you need in plain words. We match it to the right document, ask its
+            questions one at a time, and prepare your PDF. The interview is free; pay $5 for the
+            PDF and next-step instructions, or download with membership.
           </HelpTip>
           <HelpTip title="The fine print">{DISCLAIMER}</HelpTip>
         </p>
@@ -144,15 +169,15 @@ export default function Home() {
       </nav>
 
       <ul className="statstrip" aria-label="At a glance">
-        <li><strong>{ALL_MOTIONS.length}</strong><span>document templates</span></li>
+        <li><strong>{ALL_MOTIONS.length}</strong><span>documents · {CATEGORIES.length} categories</span></li>
         <li><strong>$5</strong><span>per finished document</span></li>
-        <li><strong>Free</strong><span>motion interview</span></li>
+        <li><strong>Free</strong><span>document interview</span></li>
         <li><strong>Any device</strong><span>phone, tablet, or computer</span></li>
       </ul>
 
       <section className="homesec" id="how" aria-labelledby="how-h">
         <p className="eyebrow">How it works</p>
-        <h2 id="how-h">From “what do I do?” to a filed motion in five steps</h2>
+        <h2 id="how-h">From “what do I do?” to a finished document in five steps</h2>
         <p className="seclede">No legal jargon, no blank forms. Tap a step to see what it looks like.</p>
         <HomeWalkthrough />
       </section>
@@ -183,17 +208,17 @@ export default function Home() {
 
       <section className="homesec" id="pricing" aria-labelledby="price-h">
         <p className="eyebrow">Pricing</p>
-        <h2 id="price-h">Buy one motion or get all the tools</h2>
+        <h2 id="price-h">Buy one document or get all the tools</h2>
         <article className="pricecard single-motion">
           <div>
-            <h3 className="pricename">One motion, no subscription</h3>
-            <p className="featbody">Start the interview for free. Pay once for the PDF and filing instructions.</p>
+            <h3 className="pricename">One document, no subscription</h3>
+            <p className="featbody">Start the interview for free. Pay once for the PDF and next-step instructions.</p>
           </div>
           <p className="priceamt"><s className="price-reference">$10</s> $5</p>
-          <Link className="btn primary" href="/interview">Start my motion</Link>
+          <Link className="btn primary" href="/interview">Start my document</Link>
         </article>
         <h3 className="membership-label">Membership plans</h3>
-        <p className="featbody">Every plan includes the dashboard, all tools, and unlimited motion PDFs with filing instructions at no extra charge.</p>
+        <p className="featbody">Every plan includes the dashboard, all tools, and unlimited document PDFs with next-step instructions at no extra charge.</p>
         <MembershipPlans />
       </section>
 
@@ -210,7 +235,7 @@ export default function Home() {
       <section className="homecta">
         <h2>Ready when you are</h2>
         <p className="seclede">Start for free, then buy a PDF for $5 or download it at no extra charge with membership.</p>
-        <Link className="btn primary big" href="/interview">Start my motion</Link>
+        <Link className="btn primary big" href="/interview">Start my document</Link>
         <Link className="btn ghost big" href="/library">Browse the library</Link>
       </section>
     </div>

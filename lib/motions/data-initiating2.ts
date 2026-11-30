@@ -91,10 +91,10 @@ export const INITIATING2_MOTIONS: MotionDef[] = [
     keywords: ['reply to counterclaim', 'answer to cross-claim', 'respond to counterclaim', 'answer their claim', 'reply pleading'],
     fields: [
       { key: 'pleadingAnswered', statement: 'This Reply responds to the following pleading: {value}.', label: 'Which pleading are you answering - a Counterclaim or a Cross-Claim - and what date was it filed or served on you?', required: true },
-      { key: 'paragraphsAdmitted', statement: 'Responding party admits the allegations in the following paragraphs of that pleading: {value}.', label: 'List the paragraph numbers you ADMIT are true. If none, type "none".', type: 'textarea', required: true },
-      { key: 'paragraphsDenied', statement: 'Responding party denies the allegations in the following paragraphs of that pleading: {value}.', label: 'List the paragraph numbers you DENY. If none, type "none".', type: 'textarea', required: true },
-      { key: 'paragraphsNoKnowledge', statement: 'Responding party lacks knowledge or information sufficient to form a belief about the truth of the allegations in the following paragraphs, and therefore denies them: {value}.', label: 'List the paragraph numbers you lack knowledge about. If none, type "none".', type: 'textarea', required: true },
-      { key: 'affirmativeDefenses', statement: 'Responding party asserts the following affirmative defenses to that pleading: {value}', label: 'List any affirmative defenses (limitations, payment, waiver, release, and so on), or type "none". Defenses not raised now may be waived.', type: 'textarea', required: true },
+      { key: 'paragraphsAdmitted', statement: 'Responding party admits the allegations in the following paragraphs of that pleading: {value}.', label: 'List the paragraph numbers you ADMIT are true. If none, type "none".', type: 'list', required: true },
+      { key: 'paragraphsDenied', statement: 'Responding party denies the allegations in the following paragraphs of that pleading: {value}.', label: 'List the paragraph numbers you DENY. If none, type "none".', type: 'list', required: true },
+      { key: 'paragraphsNoKnowledge', statement: 'Responding party lacks knowledge or information sufficient to form a belief about the truth of the allegations in the following paragraphs, and therefore denies them: {value}.', label: 'List the paragraph numbers you lack knowledge about. If none, type "none".', type: 'list', required: true },
+      { key: 'affirmativeDefenses', statement: 'Responding party asserts the following affirmative defenses to that pleading: {value}', label: 'List any affirmative defenses (limitations, payment, waiver, release, and so on), or type "none". Defenses not raised now may be waived.', type: 'list', required: true },
     ],
     prayer: 'WHEREFORE, the responding party asks this Court to dismiss the pleading answered above, or to enter judgment in the responding party\'s favor on it, and for such other relief as the Court finds just.',
     companions: ['Certificate of Service'],
@@ -193,7 +193,7 @@ export const INITIATING2_MOTIONS: MotionDef[] = [
     keywords: ['summons', 'request for issuance', 'issue a summons', 'notice of lawsuit', 'serve the defendant', 'clerk issue summons'],
     prayerHeading: 'Request',
     fields: [
-      { key: 'personsToServe', statement: 'The Clerk is requested to issue a summons directed to the following person or persons: {value}', label: 'List each defendant who needs a summons, with full legal names - one summons is issued per defendant.', type: 'textarea', required: true },
+      { key: 'personsToServe', statement: 'The Clerk is requested to issue a summons directed to the following person or persons: {value}', label: 'List each defendant who needs a summons, with full legal names - one summons is issued per defendant.', type: 'list', required: true },
       { key: 'serviceAddress', statement: 'The address at which each person may be served, so far as known, is: {value}', label: 'Give the best known address for serving each defendant. A summons cannot be served at an address the process server does not have.', type: 'textarea', required: true },
       { key: 'serviceMethod', statement: 'Service is expected to be made by the following method: {value}', label: 'How will service be made?', type: 'select', options: ['Personal service by a process server or sheriff', 'Service by mail where the rules allow', 'Not sure yet'], required: true },
       { key: 'copiesRequested', statement: 'The number of summons copies requested, including copies for service and for the file, is: {value}', label: 'How many issued copies do you need? Typically one per defendant for service, plus one for your records.', required: true },

@@ -63,7 +63,7 @@ export const BUSINESS_MOTIONS: MotionDef[] = [
     keywords: ['operating agreement', 'llc agreement', 'members', 'ownership percentage', 'multi member llc'],
     fields: [
       { key: 'llcName', label: 'What is the name of the LLC?', required: true },
-      { key: 'members', label: 'List each member and their ownership percentage. For example: "Jane Smith — 60%; John Smith — 40%."', type: 'textarea', required: true },
+      { key: 'members', label: 'List each member and their ownership percentage. For example: "Jane Smith — 60%; John Smith — 40%."', type: 'list', required: true },
       { key: 'managementType', label: 'How is the LLC managed?', type: 'select', options: ['Member-managed', 'Manager-managed'], required: true },
       { key: 'managerName', label: 'If manager-managed, who is the manager? If member-managed, type "none".' },
       { key: 'voting', label: 'How are decisions voted on? For example: "by ownership percentage; major decisions need 75%."', type: 'textarea', required: true },
@@ -151,8 +151,8 @@ BUSINESS_MOTIONS.push(
       { key: 'purpose', label: 'Describe the charitable, educational, or other exempt purpose in a sentence or two. For example: "to provide free tutoring to low-income students."', type: 'textarea', required: true },
       { key: 'registeredAgent', label: 'Who is the registered agent? Full name.', required: true },
       { key: 'registeredAgentAddress', label: 'What is the registered agent\'s street address in the state of incorporation?', required: true },
-      { key: 'incorporators', label: 'List the incorporators (the people forming the corporation) with addresses.', type: 'textarea', required: true },
-      { key: 'initialDirectors', label: 'List the initial directors of the board, or type "to be named in the bylaws".', type: 'textarea' },
+      { key: 'incorporators', label: 'List the incorporators (the people forming the corporation) with addresses.', type: 'list', required: true },
+      { key: 'initialDirectors', label: 'List the initial directors of the board, or type "to be named in the bylaws".', type: 'list' },
     ],
     bodyTemplate: [
       'Article I — Name. The name of the corporation is {corpName}.',
@@ -232,7 +232,7 @@ BUSINESS_MOTIONS.push(
       { key: 'corpName', label: 'What is the legal name of the nonprofit corporation?', required: true },
       { key: 'einStatus', label: 'Does the corporation have its EIN yet?', type: 'select', options: ['Yes', 'No — not yet'], required: true },
       { key: 'activities', label: 'Describe the organization\'s activities: what it does, who it serves, and how each activity furthers its exempt purpose.', type: 'textarea', required: true },
-      { key: 'revenueSources', label: 'Where does the money come from? List expected revenue sources (donations, grants, program fees) with rough amounts.', type: 'textarea', required: true },
+      { key: 'revenueSources', label: 'Where does the money come from? List expected revenue sources (donations, grants, program fees) with rough amounts.', type: 'list', required: true },
       { key: 'compensation', label: 'Will any officer, director, or employee be paid? Describe who and roughly how much, or type "all volunteer".', type: 'textarea', required: true },
       { key: 'assets', label: 'What assets does the organization hold (bank accounts, property, equipment) and roughly what are they worth?', type: 'textarea' },
     ],

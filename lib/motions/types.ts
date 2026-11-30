@@ -37,7 +37,7 @@ export interface MotionField {
    *  field with no statement renders its answer alone. */
   statement?: string;
   hint?: string;
-  type?: 'text' | 'date' | 'textarea' | 'select' | 'phone';
+  type?: 'text' | 'date' | 'textarea' | 'select' | 'phone' | 'list';
   options?: string[];
   required?: boolean;
 }

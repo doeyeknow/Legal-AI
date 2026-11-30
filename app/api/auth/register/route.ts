@@ -59,9 +59,9 @@ export async function POST(req: NextRequest) {
       zip: string;
       phone: string;
     }>(
-      `INSERT INTO users (email, password_hash, full_name, street, city, state, zip, phone)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       RETURNING id, email, full_name, street, city, state, zip, phone`,
+      `INSERT INTO users (email, password_hash, full_name, street, city, state, zip, phone, date_of_birth, children, significant_other)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11::jsonb)
+       RETURNING id, email, full_name, street, city, state, zip, phone, date_of_birth, children, significant_other`,
       [
         email,
         passwordHash,
@@ -71,6 +71,9 @@ export async function POST(req: NextRequest) {
         profile.state,
         profile.zip,
         profile.phone,
+        profile.dateOfBirth || '',
+        JSON.stringify(profile.children || []),
+        JSON.stringify(profile.significantOther || {}),
       ],
     );
     const user = rowToUser(rows[0]);

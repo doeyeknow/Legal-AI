@@ -25,7 +25,7 @@ export const WILLS_MOTIONS: MotionDef[] = [
       { key: 'executorName', label: 'Who do you name as executor (the person who will carry out this will)? Give their full legal name and city/state.', required: true },
       { key: 'alternateExecutor', label: 'If your executor cannot serve, who should serve instead? Full legal name and city/state, or type "none".' },
       { key: 'guardianNomination', label: 'Who do you nominate as guardian for your minor children if both parents cannot care for them? Full legal name and city/state. You may also name an alternate.' },
-      { key: 'specificBequests', label: 'List any specific gifts: who gets what (for example, "my truck to my son John Smith"). One per line, or type "none".', type: 'textarea' },
+      { key: 'specificBequests', label: 'List any specific gifts: who gets what (for example, "my truck to my son John Smith"). One per line, or type "none".', type: 'list' },
       { key: 'residuaryBeneficiaries', label: 'Who receives everything else (the residue of your estate), and in what shares? For example: "50% to my wife Jane Smith, 50% to my daughter Ann Smith."', type: 'textarea', required: true },
       { key: 'residuaryAlternate', label: 'If a residuary beneficiary dies before you, who should receive that share instead? Or type "their descendants" or "the other beneficiaries".' },
       { key: 'funeralWishes', label: 'Any funeral, burial, or cremation wishes you want stated? Or type "none".', type: 'textarea' },

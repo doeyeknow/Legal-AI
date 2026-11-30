@@ -77,6 +77,9 @@ export function ensureSchema(): Promise<void> {
         state TEXT NOT NULL DEFAULT '',
         zip TEXT NOT NULL DEFAULT '',
         phone TEXT NOT NULL DEFAULT '',
+        date_of_birth TEXT NOT NULL DEFAULT '',
+        children JSONB NOT NULL DEFAULT '[]'::jsonb,
+        significant_other JSONB NOT NULL DEFAULT '{}'::jsonb,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`);
@@ -85,6 +88,9 @@ export function ensureSchema(): Promise<void> {
       await query(
         `CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_uidx ON users (lower(email))`,
       );
+      await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS date_of_birth TEXT NOT NULL DEFAULT ''`);
+      await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS children JSONB NOT NULL DEFAULT '[]'::jsonb`);
+      await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS significant_other JSONB NOT NULL DEFAULT '{}'::jsonb`);
       // Server-side sessions: only the token's hash is stored.
       await query(`CREATE TABLE IF NOT EXISTS legal_sessions (
         token_hash TEXT PRIMARY KEY,

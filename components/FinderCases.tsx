@@ -10,6 +10,7 @@ import DocPreview, { type PreviewTarget } from './DocPreview';
 import ContextMenu, { type CtxAction } from './ContextMenu';
 import ReplyBadge from './ReplyBadge';
 import { Icon } from './icons';
+import DocIcon from './DocIcon';
 import { localToday } from '@/lib/reply-state';
 import { useUnreadCount, badgeLabel } from '@/lib/unread-store';
 import type { CaseSummary } from '@/lib/dashboard-types';
@@ -258,7 +259,15 @@ function CaseFolders({ onRenamed }: { onRenamed: () => void }) {
           {cases.map((c) => (
             <ContextMenu key={c.id} actions={caseActions(c)} menuLabel={`Menu for ${c.title}`} className="foldertile">
               <Link className="folderlink" href={`/dashboard/cases/${c.id}`}>
-                <FolderGlyph open={c.status === 'Draft'} />
+                <span className="folderwrap">
+                  <FolderGlyph open={c.status === 'Draft'} />
+                  {(() => {
+                    const m = getMotion(c.latestMotionId || c.draftMotionId || '');
+                    return m ? (
+                      <span className="folderdocicon"><DocIcon motion={m} size={26} /></span>
+                    ) : null;
+                  })()}
+                </span>
                 <span className="foldername">{c.title}</span>
                 <span className="foldersub">
                   {c.documentCount} document{c.documentCount === 1 ? '' : 's'}

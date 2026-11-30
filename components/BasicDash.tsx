@@ -2,6 +2,8 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
+import { bundleForMotion } from '@/lib/business-bundles';
+import { SSA_DOCUMENT_IDS } from '@/lib/disability-case';
 
 export interface BasicDraft {
   id: string;
@@ -97,7 +99,7 @@ export default function BasicDash({
       <h2>Documents you paid for</h2>
       {documents.length === 0 ? (
         <p className="fineprint">
-          No documents yet. When you pay for a motion, the finished PDF appears here and
+          No documents yet. When you pay for a document, the finished PDF appears here and
           you can download it again any time.
         </p>
       ) : (
@@ -115,6 +117,9 @@ export default function BasicDash({
               </p>
               <div className="choices">
                 <a className="btn primary" href={`/api/cases/${encodeURIComponent(doc.caseId)}/documents/${encodeURIComponent(doc.id)}/pdf`}>Download PDF</a>
+                {(bundleForMotion(doc.motionId) || SSA_DOCUMENT_IDS.includes(doc.motionId)) && (
+                  <Link className="btn" href={`/my-documents/cases/${encodeURIComponent(doc.caseId)}`}>Open case file</Link>
+                )}
               </div>
             </div>
           ))}

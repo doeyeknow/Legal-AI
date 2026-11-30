@@ -14,9 +14,64 @@ export type IconName =
   | 'help' | 'dots' | 'download' | 'printer' | 'share' | 'trash'
   | 'pencil' | 'info' | 'backspace' | 'eye' | 'reply' | 'forward'
   | 'archive' | 'unarchive' | 'star' | 'starFill' | 'mailOpen' | 'restore'
-  | 'inbox' | 'chevronLeft' | 'chevronRight' | 'sparkle' | 'refresh' | 'paperclip' | 'video';
+  | 'inbox' | 'chevronLeft' | 'chevronRight' | 'sparkle' | 'refresh' | 'paperclip' | 'video'
+  | 'copyright' | 'bulb' | 'trademark' | 'briefcase' | 'medical' | 'heart' | 'badge' | 'deed' | 'clock';
 
 const P: Record<IconName, ReactNode> = {
+  copyright: (
+    <>
+      <circle cx="12" cy="12" r="8.6" />
+      <path d="M15.4 9.2a4.4 4.4 0 1 0 0 5.6" />
+    </>
+  ),
+  bulb: (
+    <>
+      <path d="M9.5 18.5h5M10.2 21h3.6" />
+      <path d="M12 3a6 6 0 0 1 3.6 10.8c-.7.6-1.1 1.3-1.1 2.2h-5c0-.9-.4-1.6-1.1-2.2A6 6 0 0 1 12 3Z" />
+    </>
+  ),
+  trademark: (
+    <>
+      <path d="M3.5 7.5h6M6.5 7.5V17" />
+      <path d="M12 17V7.5l3.2 5 3.3-5V17" />
+    </>
+  ),
+  briefcase: (
+    <>
+      <rect x="3" y="7.5" width="18" height="12" rx="2" />
+      <path d="M9 7.5V5.8A1.8 1.8 0 0 1 10.8 4h2.4A1.8 1.8 0 0 1 15 5.8v1.7M3 12.5h18M12 12.5v2" />
+    </>
+  ),
+  medical: (
+    <>
+      <circle cx="12" cy="12" r="8.6" />
+      <path d="M12 8v8M8 12h8" />
+    </>
+  ),
+  heart: (
+    <path d="M12 20.2S4.5 15.6 4.5 10.4A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 3.4c0 5.2-7.5 9.8-7.5 9.8Z" />
+  ),
+  badge: (
+    <>
+      <rect x="3.5" y="5" width="17" height="14" rx="2" />
+      <circle cx="8.6" cy="10.6" r="2" />
+      <path d="M5.6 16.4c.7-1.6 1.7-2.4 3-2.4s2.3.8 3 2.4M14 9.5h4M14 12.8h4" />
+    </>
+  ),
+  deed: (
+    <>
+      <path d="M6 2.8h7.5L18.5 7.5V21H6Z" />
+      <path d="M13.5 2.8v4.7h5" />
+      <circle cx="12" cy="14.5" r="2.6" />
+      <path d="M10.4 16.6 9.6 19l2.4-1.3L14.4 19l-.8-2.4" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.4" />
+      <path d="M12 7.5V12l3.2 2" />
+    </>
+  ),
   video: (
     <>
       <rect x="3" y="6.5" width="12.5" height="11" rx="2" />
@@ -394,6 +449,10 @@ export const CATEGORY_ICONS: Record<string, IconName> = {
   'Administrative Review': 'flag',
   'Forms & Companions': 'files',
   'Wills & Estate': 'scroll',
-  'Disability (SSA)': 'shieldCheck',
-  'Business & Nonprofit': 'folder',
+  'Disability (SSA)': 'medical',
+  'Business & Nonprofit': 'briefcase',
+  'Consumer Letters': 'mail',
+  'Property & Vehicles': 'deed',
+  'Licensing Packets': 'badge',
+  'Intellectual Property': 'copyright',
 };
